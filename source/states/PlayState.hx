@@ -131,10 +131,6 @@ typedef FlashingSettings =
 **/
 class PlayState extends MusicBeatState
 {
-	// FIX_STUB:detailsText (dibuat otomatis oleh fix_source.py)
-	#if !DISCORD_ALLOWED
-	public static var detailsText:String = "";
-	#end
 	public static var STRUM_X = 42;
 	public static var STRUM_X_MIDDLESCROLL = -278;
 	var middlescroll:Bool = false;
@@ -272,6 +268,7 @@ class PlayState extends MusicBeatState
 	public var camOther:FlxCamera;
 	public var fakeCam:FlxCamera;
 	public var camVideo:FlxCamera;
+	public var luaTpadCam:FlxCamera;
 	public var cameraSpeed:Float = 1;
 
 	var flashSprite:FlxSprite;
@@ -318,12 +315,12 @@ class PlayState extends MusicBeatState
 	public var opponentCameraOffset:Array<Float> = null;
 	public var girlfriendCameraOffset:Array<Float> = null;
 
-	#if DISCORD_ALLOWED
+	
 	// Discord RPC variables
 	var storyDifficultyText:String = "";
 	public static var detailsText:String = "";
 	var detailsPausedText:String = "";
-	#end
+
 
 	//Achievement shit
 	var keysPressed:Array<Int> = [];
@@ -432,6 +429,9 @@ class PlayState extends MusicBeatState
 	var iconHandler:Array<FlxTween> = [];
 	public var malThing:FlxCamera; 
 
+	#if mobile
+	public var luaTouchPad:TouchPad;
+	#end
 	override public function create()
 	{
 		//trace('Playback Rate: ' + playbackRate);
@@ -471,12 +471,14 @@ class PlayState extends MusicBeatState
 		camOther = new FlxCamera();
 		fakeCam = new FlxCamera();
 
+		luaTpadCam = new FlxCamera();
 		camHUD.bgColor.alpha = 0;
 		camBars.bgColor.alpha = 0;
 		camVideo.bgColor.alpha = 0;
 		camOther.bgColor.alpha = 0;
 		fakeCam.bgColor.alpha = 0;
 		malThing.bgColor.alpha = 0;
+		luaTpadCam.bgColor.alpha = 0;
 
 		FlxG.cameras.reset(camGame);
 		FlxG.cameras.add(camVideo, false);
@@ -487,6 +489,7 @@ class PlayState extends MusicBeatState
 		FlxG.cameras.add(fakeCam, false);
 
 		FlxG.cameras.setDefaultDrawTarget(camGame, true);
+		FlxG.cameras.add(luaTpadCam, false);
 		grpNoteSplashes = new FlxTypedGroup<NoteSplash>();
 
 		persistentUpdate = true;
@@ -731,7 +734,7 @@ class PlayState extends MusicBeatState
 		// "GLOBAL" SCRIPTS
 		#if HSCRIPT_ALLOWED
 		for (folder in Mods.directoriesWithFile(Paths.getSharedPath(), 'scripts/'))
-			for (file in FileSystem.readDirectory(folder))
+			for (file in Paths.readDirectory(folder))
 			{
 				#if HSCRIPT_ALLOWED
 				if(file.toLowerCase().endsWith('.hx'))
@@ -929,6 +932,7 @@ class PlayState extends MusicBeatState
 		}
 
 		var splash:NoteSplash = new NoteSplash(100, 100);
+		splash.setupNoteSplash(100, 100);
 		grpNoteSplashes.add(splash);
 		splash.alpha = 0.000001;
 
@@ -1127,7 +1131,7 @@ class PlayState extends MusicBeatState
 		{
 			globalGradient = new FlxSprite().loadGraphic(Paths.image('favi/filters/gradient'));
 			globalGradient.screenCenter();
-			globalGradient.setGraphicSize(Std.int(globalGradient.width * 0.68));
+			globalGradient.setGraphicSize(Std.int(globalGradient.width * 1.36));  // [resize_states]
 			globalGradient.cameras = [camOther];
 			globalGradient.alpha = 0;
 			add(globalGradient);
@@ -1147,9 +1151,6 @@ class PlayState extends MusicBeatState
 				case 'theLoop':
 					scratch = new FlxSprite();
 					scratch.frames = Paths.getSparrowAtlas('favi/filters/scratchShit');
-					scratch.scale.set(2.5, 2.5); // [resize_states]
-					scratch.x += 384.5; // [resize_states]
-					scratch.y += 216; // [resize_states]
 					scratch.animation.addByPrefix('e', 'scratch thing', 24, true);
 					scratch.animation.play('e');
 					scratch.cameras = [camHUD];
@@ -1202,13 +1203,20 @@ class PlayState extends MusicBeatState
 		// SONG SPECIFIC SCRIPTS
 		#if HSCRIPT_ALLOWED
 		for (folder in Mods.directoriesWithFile(Paths.getSharedPath(), 'data/$songName/'))
-			for (file in FileSystem.readDirectory(folder))
+			for (file in Paths.readDirectory(folder))
 			{
 				#if HSCRIPT_ALLOWED
 				if(file.toLowerCase().endsWith('.hx'))
 					initHScript(folder + file);
 				#end
 			}
+		#end
+
+		#if mobile
+		addMobileControls();
+		mobileControls.instance.visible = true;
+		mobileControls.onButtonDown.add(onButtonPress);
+		mobileControls.onButtonUp.add(onButtonRelease);
 		#end
 
 		startCallback();
@@ -1241,6 +1249,12 @@ class PlayState extends MusicBeatState
 		songCard.cameras = [camOther];
 		add(songCard);
 
+		#if mobile
+		#if !android
+		addTouchPad("NONE", "P");
+ 		addTouchPadCamera();
+		#end
+		#end
 		super.create();
 		Paths.clearUnusedMemory();
 
@@ -1494,6 +1508,10 @@ class PlayState extends MusicBeatState
 
 	public function startCountdown()
 	{
+		#if mobile
+		mobileControls.instance.visible = true;
+		#end
+		
 		if(startedCountdown) {
 			callOnScripts('onStartCountdown');
 			return false;
@@ -1539,7 +1557,7 @@ class PlayState extends MusicBeatState
 	
 				openSubState(new gameObjects.ui.customEditorUI.Prompt('Are you sure you want to quit?\n\nYou will lose your unsaved progress.', 0, function(){
 					System.exit(0);
-					DiscordClient.shutdown();
+					#if DISCORD_ALLOWED DiscordClient.shutdown(); #end
 				}, function(){
 					persistentUpdate = true;
 					persistentDraw = true;
@@ -1841,7 +1859,7 @@ class PlayState extends MusicBeatState
 				daNote.visible = false;
 				daNote.ignoreNote = true;
 
-				daNote.kill();
+				if(!ClientPrefs.data.lowQuality || !ClientPrefs.data.popUpRating || !cpuControlled) daNote.kill();
 				unspawnNotes.remove(daNote);
 				daNote.destroy();
 			}
@@ -2437,7 +2455,7 @@ class PlayState extends MusicBeatState
 
 			openSubState(new gameObjects.ui.customEditorUI.Prompt('Are you sure you want to quit?\n\nYour data will still save if you do.', 0, function(){
 				System.exit(0);
-				DiscordClient.shutdown();
+				#if DISCORD_ALLOWED DiscordClient.shutdown(); #end
 			}, function(){
 				persistentUpdate = true;
 				persistentDraw = true;
@@ -2625,13 +2643,30 @@ class PlayState extends MusicBeatState
 		setOnScripts('curDecStep', curDecStep);
 		setOnScripts('curDecBeat', curDecBeat);
 
-		if (controls.PAUSE && startedCountdown && canPause)
+		#if mobile
+		if ((controls.PAUSE
+			 #if android
+			 || FlxG.android.justReleased.BACK
+			 #else
+			 || touchPad.buttonP.justPressed
+			 #end)
+			 && (startedCountdown && canPause))
 		{
 			var ret:Dynamic = callOnScripts('onPause', null, true);
 			if(ret != LuaUtils.Function_Stop) {
 				openPauseMenu();
 			}
 		}
+		#else
+		if (controls.PAUSE && startedCountdown && canPause)
+		{
+			var ret:Dynamic = callOnScripts('onPause', null, true);
+			if(ret != LuaUtils.Function_Stop)
+			{
+				openPauseMenu();
+			}
+		}
+		#end
 
 		if (controls.justPressed('debug_1') && !endingSong && !inCutscene)
 		{
@@ -3431,7 +3466,7 @@ class PlayState extends MusicBeatState
 		#end
 	}
 
-	function openChartEditor()
+	public function openChartEditor()
 	{
 		FlxG.camera.followLerp = 0;
 		persistentUpdate = false;
@@ -3441,8 +3476,8 @@ class PlayState extends MusicBeatState
 		chartingMode = true;
 
 		#if DISCORD_ALLOWED
-		DiscordClient.changePresence("Chart Editor", null, null, true);
-		DiscordClient.resetClientID();
+		#if DISCORD_ALLOWED DiscordClient.changePresence("Chart Editor", null, null, true); #end
+		#if DISCORD_ALLOWED DiscordClient.resetClientID(); #end
 		#end
 
 		MusicBeatState.switchState(new ChartingState());
@@ -3508,7 +3543,7 @@ class PlayState extends MusicBeatState
 
 				Lib.application.window.onClose.removeAll(); // goes back to normal hopefully
 				Lib.application.window.onClose.add(function() {
-					DiscordClient.shutdown();
+					#if DISCORD_ALLOWED DiscordClient.shutdown(); #end
 				});
 
 				if (FreeplayState.freeplayMenuList != 3)
@@ -4733,6 +4768,14 @@ class PlayState extends MusicBeatState
 	public var transitioning = false;
 	public function endSong()
 	{
+		#if mobile
+		mobileControls.instance.visible =
+		#if !android
+		touchPad.visible =
+		#end
+		false;
+		#end
+		
 		//Should kill you if you tried to cheat
 		if(!startingSong) {
 			notes.forEach(function(daNote:Note) {
@@ -4754,7 +4797,7 @@ class PlayState extends MusicBeatState
 
 		Lib.application.window.onClose.removeAll(); // goes back to normal hopefully
 		Lib.application.window.onClose.add(function() {
-			DiscordClient.shutdown();
+			#if DISCORD_ALLOWED DiscordClient.shutdown(); #end
 		});
 
 		timeBar.visible = false;
@@ -5164,6 +5207,7 @@ class PlayState extends MusicBeatState
 		});
 	}
 
+
 	public var strumsBlocked:Array<Bool> = [];
 	private function onKeyPress(event:KeyboardEvent):Void
 	{
@@ -5295,6 +5339,28 @@ class PlayState extends MusicBeatState
 		return -1;
 	}
 
+	private function onButtonPress(button:TouchButton):Void
+	{
+		if (button.IDs.filter(id -> id.toString().startsWith("EXTRA")).length > 0)
+			return;
+
+		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
+		callOnScripts('onButtonPressPre', [buttonCode]);
+		if (button.justPressed) keyPressed(buttonCode);
+		callOnScripts('onButtonPress', [buttonCode]);
+	}
+
+	private function onButtonRelease(button:TouchButton):Void
+	{
+		if (button.IDs.filter(id -> id.toString().startsWith("EXTRA")).length > 0)
+			return;
+
+		var buttonCode:Int = (button.IDs[0].toString().startsWith('NOTE')) ? button.IDs[0] : button.IDs[1];
+		callOnScripts('onButtonReleasePre', [buttonCode]);
+		if(buttonCode > -1) keyReleased(buttonCode);
+		callOnScripts('onButtonRelease', [buttonCode]);
+	}
+
 	// Hold notes
 	private function keysCheck():Void
 	{
@@ -5305,11 +5371,11 @@ class PlayState extends MusicBeatState
 		for (key in keysArray)
 		{
 			holdArray.push(controls.pressed(key));
-			if(controls.controllerMode)
-			{
+			/*if(controls.controllerMode)
+			{*/
 				pressArray.push(controls.justPressed(key));
 				releaseArray.push(controls.justReleased(key));
-			}
+			//}
 		}
 
 		// TO DO: Find a better way to handle controller inputs, this should work for now
@@ -5609,7 +5675,7 @@ class PlayState extends MusicBeatState
 	}
 
 	public function invalidateNote(note:Note):Void {
-		note.kill();
+		if(!ClientPrefs.data.lowQuality || !ClientPrefs.data.popUpRating || !cpuControlled) note.kill();
 		notes.remove(note, true);
 		note.destroy();
 	}
@@ -5949,4 +6015,115 @@ class PlayState extends MusicBeatState
 		setOnScripts('ratingName', ratingName);
 		setOnScripts('ratingFC', ratingFC);
 	}
+
+	#if mobile
+	public function makeLuaTouchPad(DPadMode:String, ActionMode:String) {
+		if(members.contains(luaTouchPad)) return;
+
+		if(!variables.exists("luaTouchPad"))
+			variables.set("luaTouchPad", luaTouchPad);
+
+		luaTouchPad = new TouchPad(DPadMode, ActionMode, NONE);
+		luaTouchPad.alpha = ClientPrefs.data.controlsAlpha;
+	}
+	#end
+
+	#if mobile
+	public function addLuaTouchPad() {
+		if(luaTouchPad == null || members.contains(luaTouchPad)) return;
+
+		var target = LuaUtils.getTargetInstance();
+		target.insert(target.members.length + 1, luaTouchPad);
+	}
+	#end
+
+	#if mobile
+	public function addLuaTouchPadCamera() {
+		if(luaTouchPad != null)
+			luaTouchPad.cameras = [luaTpadCam];
+	}
+	#end
+
+	#if mobile
+	public function removeLuaTouchPad() {
+		if (luaTouchPad != null) {
+			luaTouchPad.kill();
+			luaTouchPad.destroy();
+			remove(luaTouchPad);
+			luaTouchPad = null;
+		}
+	}
+	#end
+
+	#if mobile
+	public function luaTouchPadPressed(button:Dynamic):Bool {
+		if(luaTouchPad != null) {
+			if(Std.isOfType(button, String))
+				return luaTouchPad.buttonPressed(MobileInputID.fromString(button));
+			else if(Std.isOfType(button, Array)){
+				var FUCK:Array<String> = button; // haxe said "You Can't Iterate On A Dyanmic Value Please Specificy Iterator or Iterable *insert nerd emoji*" so that's the only i foud to fix
+				var idArray:Array<MobileInputID> = [];
+				for(strId in FUCK)
+					idArray.push(MobileInputID.fromString(strId));
+				return luaTouchPad.anyPressed(idArray);
+			} else
+				return false;
+		}
+		return false;
+	}
+	#end
+
+	#if mobile
+	public function luaTouchPadJustPressed(button:Dynamic):Bool {
+		if(luaTouchPad != null) {
+			if(Std.isOfType(button, String))
+				return luaTouchPad.buttonJustPressed(MobileInputID.fromString(button));
+			else if(Std.isOfType(button, Array)){
+				var FUCK:Array<String> = button;
+				var idArray:Array<MobileInputID> = [];
+				for(strId in FUCK)
+					idArray.push(MobileInputID.fromString(strId));
+				return luaTouchPad.anyJustPressed(idArray);
+			} else
+				return false;
+		}
+		return false;
+	}
+	#end
+
+	#if mobile
+	public function luaTouchPadJustReleased(button:Dynamic):Bool {
+		if(luaTouchPad != null) {
+			if(Std.isOfType(button, String))
+				return luaTouchPad.buttonJustReleased(MobileInputID.fromString(button));
+			else if(Std.isOfType(button, Array)){
+				var FUCK:Array<String> = button;
+				var idArray:Array<MobileInputID> = [];
+				for(strId in FUCK)
+					idArray.push(MobileInputID.fromString(strId));
+				return luaTouchPad.anyJustReleased(idArray);
+			} else
+				return false;
+		}
+		return false;
+	}
+	#end
+
+	#if mobile
+	public function luaTouchPadReleased(button:Dynamic):Bool {
+		if(luaTouchPad != null) {
+			if(Std.isOfType(button, String))
+				return luaTouchPad.buttonJustReleased(MobileInputID.fromString(button));
+			else if(Std.isOfType(button, Array)){
+				var FUCK:Array<String> = button;
+				var idArray:Array<MobileInputID> = [];
+				for(strId in FUCK)
+					idArray.push(MobileInputID.fromString(strId));
+				return luaTouchPad.anyReleased(idArray);
+			} else
+				return false;
+		}
+		return false;
+	}
+	#end
 }
