@@ -263,10 +263,11 @@ class DropShadowShader extends FlxShader
       // Adapted from Andrey-Postelzhuks shader found here: https://forum.unity.com/threads/hue-saturation-brightness-contrast-shader.260649/
       // Hue rotation stuff is from here: https://www.w3.org/TR/filter-effects/#feColorMatrixElement
 
-      // LIGHT VERSION - same look as the original, much less work per pixel:
-      //  * fully transparent pixels exit immediately (the original output for them was always 0,0,0,0 anyway)
-      //  * the Adjust Color part is skipped while hue/saturation/brightness/contrast are all 0
-      //  * the anti-alias loop is 3x3 max instead of 8x8, and the mask is only read when it is used
+      // LIGHTER VERSION - exactly the same output as the previous light version, less work per pixel:
+      //  * the center pixel is read once and reused (it was read 2 times before)
+      //  * the shadow pixel is only read when it can change the result (intensity > 0)
+      //  * the anti-alias jitter is a table of constants (no hash22 per sample) and the loops are unrolled
+      //  * pow(e, x) became exp(x)
 
       // equals (frame.left, frame.top, frame.right, frame.bottom)
       uniform vec4 uFrameBounds;
@@ -293,7 +294,6 @@ class DropShadowShader extends FlxShader
       uniform float AA_STAGES;
 
       const vec3 grayscaleValues = vec3(0.3098039215686275, 0.607843137254902, 0.0823529411764706);
-      const float e = 2.718281828459045;
 
       vec3 applyHueRotate(vec3 aColor, float aHue){
         float angle = radians(aHue);
@@ -318,7 +318,7 @@ class DropShadowShader extends FlxShader
       vec3 applyContrast(vec3 aColor, float value){
         value = (1.0 + (value / 100.0));
         if(value > 1.0){
-          value = (((0.00852259 * pow(e, 4.76454 * (value - 1.0))) * 1.01) - 0.0086078159) * 10.0; //Just roll with it...
+          value = (((0.00852259 * exp(4.76454 * (value - 1.0))) * 1.01) - 0.0086078159) * 10.0; //Just roll with it...
           value += 1.0;
         }
         return clamp((aColor - 0.25) * value + 0.25, 0.0, 1.0);
@@ -340,16 +340,9 @@ class DropShadowShader extends FlxShader
         return color;
       }
 
-      vec2 hash22(vec2 p) {
-        vec3 p3 = fract(vec3(p.xyx) * vec3(.1031, .1030, .0973));
-        p3 += dot(p3, p3.yzx + 33.33);
-        return fract((p3.xx + p3.yz) * p3.zy);
-      }
-
       // 1.0 when this pixel is bright enough to receive the shadow, else 0.0
-      float intensityPass(vec2 coord) {
-        vec4 col = texture2D(bitmap, coord);
-
+      // (col is the already-read pixel at coord)
+      float intensityOf(vec4 col, vec2 coord) {
         if(col.a == 0.0){
           return 0.0;
         }
@@ -365,41 +358,57 @@ class DropShadowShader extends FlxShader
         return float(intensity > curThreshold);
       }
 
-      // smooths the hard edge the brightness threshold creates, by averaging a few jittered samples
-      float antialias(vec2 coord) {
-        float sum = intensityPass(coord);
+      float intensityPass(vec2 coord) {
+        return intensityOf(texture2D(bitmap, coord), coord);
+      }
+
+      // smooths the hard edge the brightness threshold creates, by averaging a few jittered samples.
+      // The jitter offsets are the old hash22 results (minus 0.5), written down as constants.
+      float antialias(vec2 coord, vec4 col) {
+        float sum = intensityOf(col, coord);
 
         if (AA_STAGES == 0.0) {
           return sum;
         }
 
-        const int MAX_AA = 3;
-        float stages = min(AA_STAGES, float(MAX_AA));
-        const float AA_JITTER = 0.5;
+        float stages = min(AA_STAGES, 3.0);
+        vec2 px = 1.0 / openfl_TextureSize.xy;
 
-        for (int x = 0; x < MAX_AA; x++) {
-          if (float(x) >= stages) break;
-          for (int y = 0; y < MAX_AA; y++) {
-            if (float(y) >= stages) break;
+        sum += intensityPass(coord + vec2(-0.500000, -0.500000) * px);
 
-            vec2 offset = AA_JITTER * (2.0 * hash22(vec2(float(x), float(y))) - 1.0) / openfl_TextureSize.xy;
-            sum += intensityPass(coord + offset);
-          }
+        if (stages > 1.0) {
+          sum += intensityPass(coord + vec2(-0.003373,  0.335720) * px);
+          sum += intensityPass(coord + vec2( 0.424439, -0.221963) * px);
+          sum += intensityPass(coord + vec2( 0.345040,  0.403443) * px);
+        }
+
+        if (stages > 2.0) {
+          sum += intensityPass(coord + vec2(-0.427059, -0.074590) * px);
+          sum += intensityPass(coord + vec2(-0.255178,  0.180362) * px);
+          sum += intensityPass(coord + vec2(-0.085322,  0.148988) * px);
+          sum += intensityPass(coord + vec2( 0.197755, -0.387854) * px);
+          sum += intensityPass(coord + vec2( 0.115175, -0.395665) * px);
         }
 
         return sum / (stages * stages + 1.0);
       }
 
-      vec3 createDropShadow(vec3 col) {
+      vec3 createDropShadow(vec3 col, vec4 rawCol) {
 
         // essentially a mask so that areas under the threshold dont show the rimlight (mainly the outlines)
-        float intensity = antialias(openfl_TextureCoordv);
+        float intensity = antialias(openfl_TextureCoordv, rawCol);
+
+        // no intensity = nothing is added, so the shadow pixel does not need to be read
+        if (intensity <= 0.0) {
+          return col;
+        }
 
         // the distance the dropshadow moves needs to be correctly scaled based on the texture size
         vec2 imageRatio = vec2(1.0/openfl_TextureSize.x, 1.0/openfl_TextureSize.y);
 
         // check the pixel in the direction and distance specified
-        vec2 checkedPixel = vec2(openfl_TextureCoordv.x + (dist * cos(ang + angOffset) * imageRatio.x), openfl_TextureCoordv.y - (dist * sin(ang + angOffset) * imageRatio.y));
+        float a = ang + angOffset;
+        vec2 checkedPixel = vec2(openfl_TextureCoordv.x + (dist * cos(a) * imageRatio.x), openfl_TextureCoordv.y - (dist * sin(a) * imageRatio.y));
 
         // multiplier for the intensity of the drop shadow
         float dropShadowAmount = 0.0;
@@ -431,7 +440,7 @@ class DropShadowShader extends FlxShader
           outColor = applyHSBCEffect(outColor);
         }
 
-        outColor = createDropShadow(outColor);
+        outColor = createDropShadow(outColor, col);
 
         gl_FragColor = vec4(outColor.rgb * col.a, col.a);
       }
