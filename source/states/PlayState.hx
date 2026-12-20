@@ -131,6 +131,10 @@ typedef FlashingSettings =
 **/
 class PlayState extends MusicBeatState
 {
+	// FIX_STUB:detailsText (dibuat otomatis oleh fix_source.py)
+	#if !DISCORD_ALLOWED
+	public static var detailsText:String = "";
+	#end
 	public static var STRUM_X = 42;
 	public static var STRUM_X_MIDDLESCROLL = -278;
 	var middlescroll:Bool = false;

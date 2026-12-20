@@ -464,6 +464,10 @@ class PauseSubState extends MusicBeatSubstate
 
 class FAVIPauseSubState extends MusicBeatSubstate
 {
+	// FIX_STUB:yourName (dibuat otomatis oleh fix_source.py)
+	#if !desktop
+	public static var yourName:Dynamic = null;
+	#end
 	public static var colorSetup:Null<FlxColor> = FlxColor.WHITE;
 
 	#if desktop
