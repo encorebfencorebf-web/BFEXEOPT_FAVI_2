@@ -6,7 +6,8 @@ import flixel.system.FlxAssets.FlxShader;
  * Lightweight version.
  *
  * Original: 16 directions x 3 rings = 48 taps + center (49 texture reads per pixel).
- * Now:       8 directions x 2 rings = 16 taps + center (17 texture reads per pixel), about 65% fewer.
+ * Before:   8 directions x 2 rings = 16 taps + center (17 texture reads per pixel).
+ * Now:      4 diagonal taps + 4 axis taps + center (9 texture reads per pixel), about 82% fewer than the original.
  *
  * Brightness is kept the same as the original (the original divided 49 samples by 33,
  * which gives a slight glow). Set GLOW to 1.0 for a plain, non-brightening blur.
@@ -22,31 +23,27 @@ class GaussianBlur extends FlxShader
         const float BLUR_SIZE = 8.0;
         const float GLOW = 1.4848485;
 
-        // 8 taps on a circle of radius r (no trig, no loops)
-        vec4 ring(vec2 uv, vec2 r)
-        {
-            vec2 d = r * 0.70710678;
-            vec4 sum = flixel_texture2D(bitmap, uv + vec2( r.x, 0.0));
-            sum += flixel_texture2D(bitmap, uv + vec2(-r.x, 0.0));
-            sum += flixel_texture2D(bitmap, uv + vec2(0.0,  r.y));
-            sum += flixel_texture2D(bitmap, uv + vec2(0.0, -r.y));
-            sum += flixel_texture2D(bitmap, uv + vec2( d.x,  d.y));
-            sum += flixel_texture2D(bitmap, uv + vec2(-d.x,  d.y));
-            sum += flixel_texture2D(bitmap, uv + vec2( d.x, -d.y));
-            sum += flixel_texture2D(bitmap, uv + vec2(-d.x, -d.y));
-            return sum;
-        }
-
         void main()
         {
             vec2 uv = openfl_TextureCoordv;
-            vec2 radius = BLUR_SIZE / openfl_TextureSize;
+            vec2 r = BLUR_SIZE / openfl_TextureSize;
+
+            // 9 taps: center + 4 diagonal taps on the inner ring + 4 axis taps on the outer ring.
+            // The two rings are staggered, so the blur still covers the same area as the
+            // old 2 rings of 8 taps, with about 47% fewer texture reads.
+            vec2 d = r * 0.35355339; // inner ring radius 0.5 * r, on the diagonals
 
             vec4 color = flixel_texture2D(bitmap, uv);
-            color += ring(uv, radius * 0.5);
-            color += ring(uv, radius);
+            color += flixel_texture2D(bitmap, uv + vec2( d.x,  d.y));
+            color += flixel_texture2D(bitmap, uv + vec2(-d.x,  d.y));
+            color += flixel_texture2D(bitmap, uv + vec2( d.x, -d.y));
+            color += flixel_texture2D(bitmap, uv + vec2(-d.x, -d.y));
+            color += flixel_texture2D(bitmap, uv + vec2( r.x, 0.0));
+            color += flixel_texture2D(bitmap, uv + vec2(-r.x, 0.0));
+            color += flixel_texture2D(bitmap, uv + vec2(0.0,  r.y));
+            color += flixel_texture2D(bitmap, uv + vec2(0.0, -r.y));
 
-            gl_FragColor = color * (GLOW / 17.0);
+            gl_FragColor = color * (GLOW / 9.0);
         }
     ')
     public function new()
