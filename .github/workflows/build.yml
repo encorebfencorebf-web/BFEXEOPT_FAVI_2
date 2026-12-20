@@ -1,0 +1,343 @@
+name: Build Android (32+64 bit) and Release
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  HAXE_VERSION: 4.3.2
+
+jobs:
+  build:
+    name: Build APK universal (armv7 + arm64)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Haxe
+        uses: krdlab/setup-haxe@v1
+        with:
+          haxe-version: ${{ env.HAXE_VERSION }}
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Cache Gradle
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: gradle-${{ runner.os }}-${{ hashFiles('project.xml', 'hmm.json') }}
+          restore-keys: |
+            gradle-${{ runner.os }}-
+
+      # Mirror Maven Central + retry (menghindari HTTP 429)
+      - name: Setup Gradle mirror
+        run: |
+          mkdir -p ~/.gradle/init.d
+          cat > ~/.gradle/init.d/mirror.gradle <<'EOF'
+          def mirror = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url mirror }
+                  }
+              }
+              repositories {
+                  maven { url mirror }
+              }
+          }
+          settingsEvaluated { settings ->
+              settings.pluginManagement {
+                  repositories {
+                      maven { url mirror }
+                      gradlePluginPortal()
+                      google()
+                  }
+              }
+          }
+          EOF
+          cat >> ~/.gradle/gradle.properties <<'EOF'
+          systemProp.org.gradle.internal.http.connectionTimeout=120000
+          systemProp.org.gradle.internal.http.socketTimeout=120000
+          systemProp.org.gradle.internal.repository.max.retries=8
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
+          EOF
+
+      - name: Install libraries
+        run: |
+          haxelib install hmm --quiet
+          haxelib run hmm install --quiet
+          haxelib install hscript-iris 1.1.3 --quiet
+
+          cat > cek_lib.py <<'EOF'
+          import glob, subprocess
+          import xml.etree.ElementTree as ET
+
+          files = [f for f in glob.glob('*.xml') if f.lower() == 'project.xml']
+          for lib in ET.parse(files[0]).getroot().iter('haxelib'):
+              name, ver = lib.get('name'), lib.get('version')
+              if not name:
+                  continue
+              if subprocess.run(['haxelib', 'libpath', name], capture_output=True).returncode == 0:
+                  continue
+              cmd = ['haxelib', 'install', name] + ([ver] if ver else [])
+              print('Install:', name, ver or '', flush=True)
+              subprocess.run(cmd + ['--quiet', '--skip-dependencies'])
+          EOF
+          python3 cek_lib.py
+
+      # hxcpp dari git harus di-compile dulu sebelum dipakai
+      - name: Build hxcpp tools
+        run: |
+          HXCPP=$(haxelib libpath hxcpp)
+          (cd "$HXCPP/tools/run" && haxe compile.hxml)
+          (cd "$HXCPP/tools/hxcpp" && haxe compile.hxml)
+
+      - name: Configure Lime for Android
+        run: |
+          haxelib run lime config ANDROID_SDK $ANDROID_HOME
+          haxelib run lime config ANDROID_NDK_ROOT $ANDROID_NDK_LATEST_HOME
+          haxelib run lime config JAVA_HOME $JAVA_HOME
+          haxelib run lime config ANDROID_SETUP true
+
+      # Perbaikan kode otomatis sebelum compile
+      - name: Perbaiki kode
+        run: |
+          cat > fix_build.py <<'EOF'
+          import pathlib, re
+
+          f = pathlib.Path('source/substates/GameOverScreens.hx')
+          s = f.read_text(encoding='utf-8')
+          s = re.sub(r'^import lime\.ui\.Haptic;[ \t]*\n', '', s, flags=re.M)
+          assert 'import openfl.Lib;' in s, 'anchor import tidak ketemu'
+          s = s.replace('import openfl.Lib;', 'import openfl.Lib;\nimport lime.ui.Haptic;', 1)
+          s = re.sub(r'^([ \t]*)DiscordClient\.shutdown\(\);',
+                     r'\1#if DISCORD_ALLOWED DiscordClient.shutdown(); #end', s, flags=re.M)
+          f.write_text(s, encoding='utf-8')
+
+          f = pathlib.Path('source/states/editors/ChartingState.hx')
+          s = f.read_text(encoding='utf-8')
+          s, n = re.subn(r'(\n[ \t]*\})(\n[ \t]*\}\s*\n\s*strumLineNotes\.visible = quant\.visible)',
+                         r'\1\n\t\t\t#end\2', s)
+          print('ChartingState diperbaiki:', n)
+          f.write_text(s, encoding='utf-8')
+          EOF
+          python3 fix_build.py
+
+      - name: Cek if dan end
+        run: |
+          cat > cek_if.py <<'EOF'
+          import pathlib, re
+          skip = re.compile(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])*\'', re.S)
+          for f in pathlib.Path('source').rglob('*.hx'):
+              code = skip.sub('', f.read_text(errors='ignore'))
+              a = len(re.findall(r'#if\b', code))
+              b = len(re.findall(r'#end\b', code))
+              if a != b:
+                  print(f'{f}: #if={a} #end={b}')
+          EOF
+          python3 cek_if.py
+
+      # Buang atribut if="lime >= ..." dari template manifest
+      - name: Patch template manifest
+        run: |
+          grep -rlE 'if="lime (&ge;|&gt;=|>=|≥)' . \
+            --include=*.xml --include=*.template --include=*.tpl 2>/dev/null | tee /tmp/patched.txt || true
+          while read -r f; do
+            [ -z "$f" ] && continue
+            sed -i -E 's/ if="lime (&ge;|&gt;=|>=|≥) ?[0-9.]+"//g' "$f"
+            echo "Dipatch: $f"
+          done < /tmp/patched.txt
+
+      # Perbaikan project.xml, CoolUtil, Main (script ditanam di sini, tidak perlu file lain)
+      - name: Terapkan perbaikan source
+        run: |
+          cat > fix_ci.py <<'EOF'
+          import re
+          from pathlib import Path
+
+          def edit(path, fn):
+              p = Path(path)
+              if not p.exists():
+                  print("SKIP (tidak ada):", path)
+                  return
+              old = p.read_text(encoding="utf-8", errors="ignore")
+              new = fn(old)
+              if new != old:
+                  p.write_text(new, encoding="utf-8")
+                  print("FIXED:", path)
+              else:
+                  print("Tidak berubah:", path)
+
+          def fix_project(t):
+              if "Macro fix: harus paling atas" not in t:
+                  t = re.sub(r"[ \t]*<haxeflag name=\"--macro\" value=\"(allowPackage\('flash'\)|include\('my\.pack'\))\" />[ \t]*\r?\n", "", t)
+                  flag = ("\n    <!-- Macro fix: harus paling atas -->\n"
+                          "    <haxeflag name=\"--macro\" value=\"allowPackage('flash')\" />\n")
+                  t = re.sub(r"(<app [^>]*?/>)", lambda m: m.group(1) + flag, t, count=1)
+              if "HXCPP_CHECK_POINTER_ALWAYS" not in t:
+                  block = ("\n    <!-- HXCPP_CHECK_POINTER_ALWAYS -->\n"
+                           "    <haxedef name=\"HXCPP_CHECK_POINTER\" />\n"
+                           "    <haxedef name=\"HXCPP_STACK_LINE\" />\n"
+                           "    <haxedef name=\"HXCPP_STACK_TRACE\" />\n")
+                  t = t.replace("</project>", block + "\n</project>", 1)
+              if 'name="COPYSTATE_ALLOWED"' not in t:
+                  if Path("source/states/CopyState.hx").exists():
+                      t = re.sub(r'(<define name="HSCRIPT_ALLOWED"[^>]*/>)',
+                                 r'\1\n    <define name="COPYSTATE_ALLOWED" if="mobile" />', t, count=1)
+                  else:
+                      print("CATATAN: CopyState.hx tidak ada")
+              if "AUTO_ASSETS" not in t and Path("assets").is_dir():
+                  extra = []
+                  for d in sorted(Path("assets").iterdir()):
+                      if d.is_dir() and ('path="assets/%s"' % d.name) not in t:
+                          extra.append('    <assets path="assets/%s" if="mobile" />' % d.name)
+                  if extra:
+                      t = t.replace("</project>", "\n    <!-- AUTO_ASSETS -->\n" + "\n".join(extra) + "\n\n</project>", 1)
+                      print("Folder assets ditambahkan:", extra)
+              return t
+
+          edit("project.xml", fix_project)
+
+          edit("source/Main.hx",
+               lambda t: t.replace("#if COPYSTATE_ALLOWED states.CopyState #else TitleState #end;", "TitleState;"))
+
+          def fix_core(t):
+              if "CORE_SAFE" in t:
+                  return t
+              new_fn = (
+                  "public static function createCoreFile()\n"
+                  "\t{\n"
+                  "\t\t// CORE_SAFE\n"
+                  "\t\ttry\n"
+                  "\t\t{\n"
+                  "\t\t\tvar dir:String = lime.system.System.applicationStorageDirectory + \"/core\";\n"
+                  "\t\t\tvar path:String = dir + \"/core.favi\";\n"
+                  "\t\t\tif (FileSystem.exists(path))\n"
+                  "\t\t\t\treturn;\n"
+                  "\t\t\tif (!FileSystem.exists(dir))\n"
+                  "\t\t\t\tFileSystem.createDirectory(dir);\n"
+                  "\t\t\tvar size:Int = 2635645;\n"
+                  "\t\t\tvar core_bytes:Bytes = Bytes.alloc(size);\n"
+                  "\t\t\tfor (i in 0...size)\n"
+                  "\t\t\t\tcore_bytes.set(i, Std.random(256));\n"
+                  "\t\t\tFile.saveBytes(path, core_bytes);\n"
+                  "\t\t}\n"
+                  "\t\tcatch (e:Dynamic)\n"
+                  "\t\t{\n"
+                  "\t\t\ttrace('createCoreFile gagal: ' + Std.string(e));\n"
+                  "\t\t}\n"
+                  "\t}\n"
+              )
+              return re.sub(r"public static function createCoreFile\(\)\s*\{.*?\n\t\}\n",
+                            lambda m: new_fn, t, count=1, flags=re.S)
+
+          edit("source/backend/CoolUtil.hx", fix_core)
+          EOF
+          python3 fix_ci.py
+          echo "== Cek hasil project.xml =="
+          grep -nE "COPYSTATE_ALLOWED|HXCPP_CHECK_POINTER|allowPackage|AUTO_ASSETS" project.xml || true
+
+      # Dua arsitektur dalam satu APK: armeabi-v7a (32 bit) dan arm64-v8a (64 bit)
+      - name: Compile
+        id: compile
+        continue-on-error: true
+        run: |
+          set -o pipefail
+          haxelib run lime build android -armv7 -arm64 -final 2>&1 | tee compile.log
+
+      # Rangkuman error compile Haxe/C++ (jalan hanya kalau Compile gagal)
+      - name: Ringkasan error compile
+        if: steps.compile.outcome == 'failure'
+        run: |
+          echo "===== BARIS ERROR HAXE/C++ ====="
+          grep -nE "Error|error:|: characters [0-9]+-[0-9]+ :|undefined reference|FAILED" compile.log | head -n 60 || true
+          echo ""
+          echo "===== libApplicationMain.so ====="
+          find export -name "libApplicationMain.so" || echo "TIDAK ADA -> compile Haxe/C++ gagal"
+
+      # Fallback hanya untuk kegagalan Gradle (429/manifest), BUKAN kegagalan compile
+      - name: Fallback - Gradle dengan retry
+        if: steps.compile.outcome == 'failure'
+        run: |
+          B=export/release/android/bin
+          M=$B/app/src/main/AndroidManifest.xml
+          if [ -z "$(find export -name libApplicationMain.so 2>/dev/null)" ]; then
+            echo "::error::Compile Haxe/C++ GAGAL (libApplicationMain.so tidak ada). Lihat step 'Ringkasan error compile'."
+            exit 1
+          fi
+          [ -f "$M" ] || { echo "Manifest tidak ada"; exit 1; }
+          sed -i -E 's/ if="lime (&ge;|&gt;=|>=|≥) ?[0-9.]+"//g' "$M"
+          python3 -c "import xml.dom.minidom; xml.dom.minidom.parse('$M'); print('Manifest XML valid')"
+          cd $B
+          chmod +x gradlew
+          for i in 1 2 3 4; do
+            echo "=== Percobaan Gradle $i ==="
+            if ./gradlew assembleDebug --no-daemon; then exit 0; fi
+            sleep $((i * 45))
+          done
+          echo "Gradle gagal setelah 4 percobaan"
+          exit 1
+
+      - name: Debug AndroidManifest
+        if: failure()
+        run: |
+          M=export/release/android/bin/app/src/main/AndroidManifest.xml
+          find export -name "AndroidManifest.xml" 2>/dev/null || true
+          python3 - <<'EOF'
+          import xml.dom.minidom
+          p = "export/release/android/bin/app/src/main/AndroidManifest.xml"
+          try:
+              xml.dom.minidom.parse(p)
+              print("XML valid")
+          except Exception as e:
+              print("XML ERROR:", e)
+          EOF
+          cat -n "$M" || true
+
+      - name: Upload compile log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: compile-log
+          path: compile.log
+          if-no-files-found: ignore
+
+      # Pastikan APK benar-benar berisi library native
+      - name: Locate APK
+        run: |
+          APK=$(find export -name "*.apk" | head -n 1)
+          [ -n "$APK" ] || { echo "APK tidak ditemukan"; exit 1; }
+          echo "APK: $APK"
+          echo "== Library native di APK =="
+          unzip -l "$APK" | grep -E "lib/.*(libApplicationMain|libSDL|libhxcpp)" || true
+          unzip -l "$APK" | grep -q "lib/arm64-v8a/libApplicationMain.so" || { echo "::error::APK tidak berisi libApplicationMain.so (arm64)"; exit 1; }
+          unzip -l "$APK" | grep -q "lib/armeabi-v7a/libApplicationMain.so" || { echo "::error::APK tidak berisi libApplicationMain.so (armv7)"; exit 1; }
+          mkdir -p dist
+          cp "$APK" dist/
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-universal-apk
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Build ${{ github.run_number }}
+          body: |
+            APK universal (32 bit armv7 + 64 bit arm64).
+            Commit: ${{ github.sha }}

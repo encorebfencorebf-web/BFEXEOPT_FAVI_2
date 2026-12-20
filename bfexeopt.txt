@@ -1,0 +1,7 @@
+Mau buat ulang tapi udah terlanjur hancur tapi masih bisa di perbaiki sih aku mencoba untuk merangkum 
+
+Pertama masalah posisi karakter kedua masalah filter dan efek dan UI lainnya ketiga untuk stage tidak usah ke empat bagian lagu rahasia belum ada tombol khusus untuk unlocked lagu itu jadi untuk itu nanti saja di saat hampir semuanya selesai dan bagian state yang udah di pasang tombol beberapa sudah benar tapi beberapa masih salah dan beberapa states tidak ada tombol dan untuk itu akan di kerjakan sekarang 
+
+Dan
+Sekarang hanya perlu memperbaiki states khusus android dan juga membuat script python yang dapat kompres ukuran menjadi kecil, yang akan di kecilkan ukuran nya,
+PNG,audio/ogg,videos, hanya itu sekarang ukuran nya 800mb jika di kompres tidak tahu dan ini demi menghemat waktu dan kuota
