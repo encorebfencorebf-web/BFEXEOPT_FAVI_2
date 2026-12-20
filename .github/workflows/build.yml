@@ -125,12 +125,20 @@ jobs:
                      r'\1#if DISCORD_ALLOWED DiscordClient.shutdown(); #end', s, flags=re.M)
           f.write_text(s, encoding='utf-8')
 
+          # ChartingState: tambah #end HANYA kalau #if lebih banyak dari #end
           f = pathlib.Path('source/states/editors/ChartingState.hx')
           s = f.read_text(encoding='utf-8')
-          s, n = re.subn(r'(\n[ \t]*\})(\n[ \t]*\}\s*\n\s*strumLineNotes\.visible = quant\.visible)',
-                         r'\1\n\t\t\t#end\2', s)
-          print('ChartingState diperbaiki:', n)
-          f.write_text(s, encoding='utf-8')
+          code = re.sub(r'//[^\n]*', '', s)
+          n_if = len(re.findall(r'#if\b', code))
+          n_end = len(re.findall(r'#end\b', code))
+          print('ChartingState: #if =', n_if, ' #end =', n_end)
+          if n_if > n_end:
+              s, n = re.subn(r'(\n[ \t]*\})(\n[ \t]*\}\s*\n\s*strumLineNotes\.visible = quant\.visible)',
+                             r'\1\n\t\t\t#end\2', s)
+              print('ChartingState diperbaiki:', n)
+              f.write_text(s, encoding='utf-8')
+          else:
+              print('ChartingState sudah seimbang, tidak diubah')
           EOF
           python3 fix_build.py
 
