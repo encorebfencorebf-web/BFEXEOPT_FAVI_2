@@ -128,6 +128,9 @@ class Main extends Sprite
 		fpsVar = new Framerate(10, 3);
 		fpsVar.textColor = FlxColor.WHITE;
 		addChild(fpsVar);
+		#if mobile
+		addChild(new TouchDebug()); // sementara, hapus setelah hitbox beres
+		#end
 		Lib.current.stage.align = "tl";
 		Lib.current.stage.scaleMode = StageScaleMode.NO_SCALE;
 		if(fpsVar != null) {
