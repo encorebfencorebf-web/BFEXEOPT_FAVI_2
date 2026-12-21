@@ -2,6 +2,7 @@ package gameObjects.stages;
 
 #if !flash 
 import openfl.filters.ShaderFilter;
+import openfl.filters.BitmapFilter;
 #end
 
 class AbandonedStreet extends BaseStage
@@ -13,6 +14,7 @@ class AbandonedStreet extends BaseStage
 	var isolatedIntro:VideoSprite;
 	var minnieJumpscare:VideoSprite;
 
+	var portCreditTxt:FlxText;
 	var skipSceneTxt:FlxText;
     var skipDial:FlxPieDial;
     var skipLerp:Float = 0.0;
@@ -53,6 +55,7 @@ class AbandonedStreet extends BaseStage
 	public static var chromNormalShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.aberrationDefault, null, 150);
 	public static var dramaticCamMovement:FlxRuntimeShader = new FlxRuntimeShader(Shaders.cameraMovement, null, 150);
 	public static var monitorFilter:FlxRuntimeShader = new FlxRuntimeShader(Shaders.monitorFilter, null, 140);
+	public static var monitorAberration:FlxRuntimeShader = new FlxRuntimeShader(Shaders.monitorAberration, null, 140);
 	public static var delusionalShift:FlxRuntimeShader = new FlxRuntimeShader(Shaders.delusionalShift, null, 120);
 	public static var heatWaveEffect:FlxRuntimeShader = new FlxRuntimeShader(Shaders.heatWave, null, 120);
 	public static var grayScale:FlxRuntimeShader = new FlxRuntimeShader(Shaders.grayScale, null, 120);
@@ -327,6 +330,15 @@ class AbandonedStreet extends BaseStage
 	
 	override function createPost()
 	{
+		// Credit port: tengah atas layar. Dipasang di camOther supaya tidak kena shader/filter.
+		portCreditTxt = new FlxText(0, 6, FlxG.width, "Port Optimized By BFEXEOPT");
+		portCreditTxt.setFormat(Paths.font("vcr.ttf"), 18, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		portCreditTxt.borderSize = 1.25;
+		portCreditTxt.scrollFactor.set(0, 0);
+		portCreditTxt.alpha = 0.85;
+		portCreditTxt.cameras = [camOther];
+		add(portCreditTxt);
+
 		switch (PlayState.SONG.song)
 		{
 			case "Delusional":
@@ -347,21 +359,21 @@ class AbandonedStreet extends BaseStage
 				case 'Isolated' | 'Lunacy' | 'Delusional':
 					if (!ClientPrefs.data.lowQuality)
 					{
-						camGame.setFilters([
+						setGameFilters([
 							new ShaderFilter(dramaticCamMovement),
 							new ShaderFilter(monitorFilter),
 							new ShaderFilter(chromZoomShader),
 							new ShaderFilter(chromNormalShader)
 						]);
-						camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
+						setHudFilters([new ShaderFilter(chromNormalShader)]);
 					}
 					else
 					{
-						camGame.setFilters([
+						setGameFilters([
 							new ShaderFilter(monitorFilter),
 							new ShaderFilter(chromNormalShader)
 						]);
-						camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
+						setHudFilters([new ShaderFilter(chromNormalShader)]);
 					}
 			}
 		}
@@ -488,6 +500,37 @@ class AbandonedStreet extends BaseStage
 		}
 	}
 
+	// ===== FILTER RINGAN UNTUK HP =====
+	// Tiap ShaderFilter = 1 pass layar penuh. Di HP daftar filter dipangkas jadi:
+	//   camGame : monitorAberration (monitor+aberration digabung)  (1 pass, dulu sampai 6)
+	//   camHUD  : chromNormalShader hanya saat chromEffect > 0.02 (0-1 pass, dulu sampai 2)
+	// Shader TETAP menyala (tidak null), jadi aman dari crash saat shader dimatikan/dinyalakan.
+	// Di PC tampilan tidak berubah. Untuk tes di PC: set lightFilters = true.
+	public static var lightFilters:Bool = #if mobile true #else false #end;
+	var hudChromOn:Bool = false;
+
+	function setGameFilters(list:Array<BitmapFilter>)
+	{
+		if (lightFilters)
+		{
+			var f:Array<BitmapFilter> = [];
+			f.push(new ShaderFilter(monitorAberration)); // monitor + aberration digabung = 1 pass
+			list = f;
+		}
+		camGame.setFilters(list);
+	}
+
+	function setHudFilters(list:Array<BitmapFilter>)
+	{
+		if (lightFilters)
+		{
+			var f:Array<BitmapFilter> = [];
+			if (hudChromOn) f.push(new ShaderFilter(chromNormalShader));
+			list = f;
+		}
+		camHUD.setFilters(list);
+	}
+
 	// New function but not really optimized, but it has soem function for calling videos
 	private function makeVideo(videoObject:VideoSprite, name:String):VideoSprite {
 		videoObject = cast Paths.getCachedVideo(name);
@@ -557,6 +600,18 @@ class AbandonedStreet extends BaseStage
 					chromZoomShader.setFloat('effectTime', game.chromEffect);
 					chromNormalShader.setFloat('rOffset', game.chromEffect / 45);
 					chromNormalShader.setFloat('bOffset', -game.chromEffect / 45);
+					monitorAberration.setFloat('rOffset', game.chromEffect / 45);
+					monitorAberration.setFloat('bOffset', -game.chromEffect / 45);
+					// HP: filter HUD (1 pass layar penuh) hanya dipasang saat efek chromatic benar-benar terlihat
+					if (lightFilters)
+					{
+						var wantHud:Bool = game.chromEffect > 0.02;
+						if (wantHud != hudChromOn)
+						{
+							hudChromOn = wantHud;
+							setHudFilters([]);
+						}
+					}
 					dramaticCamMovement.setFloat('time', shaderAnim);
 					if (PlayState.SONG.song == "Delusional")
 					{
@@ -915,26 +970,26 @@ class AbandonedStreet extends BaseStage
 						{
                             if (!ClientPrefs.data.lowQuality)
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(dramaticCamMovement),
                                     new ShaderFilter(monitorFilter),
                                     new ShaderFilter(chromZoomShader),
                                     new ShaderFilter(chromNormalShader),
                                     new ShaderFilter(delusionalShift)
                                 ]);
-                                camHUD.setFilters([
+                                setHudFilters([
 									new ShaderFilter(chromNormalShader), 
 									new ShaderFilter(delusionalShift)]);
                             }
                             else
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(monitorFilter),
                                     new ShaderFilter(chromZoomShader),
                                     new ShaderFilter(chromNormalShader),
                                     new ShaderFilter(delusionalShift)
                                 ]);
-                                camHUD.setFilters([
+                                setHudFilters([
 									new ShaderFilter(chromNormalShader), 
 									new ShaderFilter(delusionalShift)]);
                             }
@@ -960,22 +1015,22 @@ class AbandonedStreet extends BaseStage
 						{
                             if (!ClientPrefs.data.lowQuality)
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(dramaticCamMovement),
                                     new ShaderFilter(monitorFilter),
                                     new ShaderFilter(chromZoomShader),
                                     new ShaderFilter(chromNormalShader)
                                 ]);
-                               camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
+                               setHudFilters([new ShaderFilter(chromNormalShader)]);
                             }
                             else
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(monitorFilter),
                                     new ShaderFilter(chromZoomShader),
                                     new ShaderFilter(chromNormalShader)
                                 ]);
-                                camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
+                                setHudFilters([new ShaderFilter(chromNormalShader)]);
                             }
 						}
 						PlayState.useFakeDeluName = true;
@@ -1027,7 +1082,7 @@ class AbandonedStreet extends BaseStage
 						{
                             if (!ClientPrefs.data.lowQuality)
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(dramaticCamMovement),
 									new ShaderFilter(heatWaveEffect),
                                     new ShaderFilter(monitorFilter),
@@ -1035,17 +1090,17 @@ class AbandonedStreet extends BaseStage
                                     new ShaderFilter(chromNormalShader),
                                     new ShaderFilter(delusionalShift)
                                 ]);
-                                camHUD.setFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
+                                setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
                             }
                             else
                             {
-                                camGame.setFilters([
+                                setGameFilters([
                                     new ShaderFilter(monitorFilter),
                                     new ShaderFilter(chromZoomShader),
                                     new ShaderFilter(chromNormalShader),
                                     new ShaderFilter(delusionalShift)
                                 ]);
-                                camHUD.setFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
+                                setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
                             }
 						}
 					case 14:
