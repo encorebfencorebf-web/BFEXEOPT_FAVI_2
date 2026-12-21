@@ -29,7 +29,9 @@ class MusicBeatState extends FlxState
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
+		removeTouchPad();
 		touchPad = new TouchPad(DPad, Action);
+		addTouchPadCamera();
 		add(touchPad);
 	}
 
@@ -41,10 +43,12 @@ class MusicBeatState extends FlxState
 			touchPad = FlxDestroyUtil.destroy(touchPad);
 		}
 
-		if(touchPadCam != null)
+		if (touchPadCam != null)
 		{
-			FlxG.cameras.remove(touchPadCam);
-			touchPadCam = FlxDestroyUtil.destroy(touchPadCam);
+			// kalau sudah tidak ada di list, berarti sudah dihancurkan oleh cameras.reset()
+			if (FlxG.cameras.list.contains(touchPadCam))
+				FlxG.cameras.remove(touchPadCam);
+			touchPadCam = null;
 		}
 	}
 
@@ -85,20 +89,24 @@ class MusicBeatState extends FlxState
 
 		if (mobileControlsCam != null)
 		{
-			FlxG.cameras.remove(mobileControlsCam);
-			mobileControlsCam = FlxDestroyUtil.destroy(mobileControlsCam);
+			if (FlxG.cameras.list.contains(mobileControlsCam))
+				FlxG.cameras.remove(mobileControlsCam);
+			mobileControlsCam = null;
 		}
 	}
 
 	public function addTouchPadCamera(defaultDrawTarget:Bool = false):Void
 	{
-		if (touchPad != null)
+		if (touchPad == null) return;
+
+		// jangan buat kamera dobel kalau state memanggil fungsi ini lagi
+		if (touchPadCam == null || !FlxG.cameras.list.contains(touchPadCam))
 		{
 			touchPadCam = new FlxCamera();
 			touchPadCam.bgColor.alpha = 0;
 			FlxG.cameras.add(touchPadCam, defaultDrawTarget);
-			touchPad.cameras = [touchPadCam];
 		}
+		touchPad.cameras = [touchPadCam];
 	}
 
 
@@ -121,6 +129,10 @@ class MusicBeatState extends FlxState
 	public static var timePassedOnState:Float = 0;
 	override function update(elapsed:Float)
 	{
+		// pasang ulang kamera tombol kalau hilang karena cameras.reset()
+		if (touchPad != null && touchPadCam != null && !FlxG.cameras.list.contains(touchPadCam))
+			addTouchPadCamera();
+
 		//everyStep();
 		var oldStep:Int = curStep;
 		timePassedOnState += elapsed;
@@ -242,10 +254,10 @@ class MusicBeatState extends FlxState
 
 	
 	public static function cleanupMemory(forced:Bool = false):Void {
-        if(forced) Paths.clearStoredMemory();
-        Paths.clearUnusedMemory();
-        trace('[SYSTEM] State Memory cleaned!');
-    }
+		if(forced) Paths.clearStoredMemory();
+		Paths.clearUnusedMemory();
+		trace('[SYSTEM] State Memory cleaned!');
+	}
 
 	public function stepHit():Void
 	{
@@ -280,20 +292,20 @@ class MusicBeatState extends FlxState
 	}
 
 	override function destroy():Void {
-        removeTouchPad();
-        removeMobileControls();
-        super.destroy();
-        
-        cleanupMemory(/*true*/);
-        variables.clear();
-        
-        if (stages != null) {
-            for (stage in stages) {
-                stage?.destroy();
-            }
-            stages = null;
-        }
-    }
+		removeTouchPad();
+		removeMobileControls();
+		super.destroy();
+
+		cleanupMemory(/*true*/);
+		variables.clear();
+
+		if (stages != null) {
+			for (stage in stages) {
+				stage?.destroy();
+			}
+			stages = null;
+		}
+	}
 
 	function stagesFunc(func:BaseStage->Void)
 	{
