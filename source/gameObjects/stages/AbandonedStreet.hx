@@ -1,5 +1,6 @@
 package gameObjects.stages;
 
+import flixel.graphics.FlxGraphic;
 #if !flash 
 import openfl.filters.ShaderFilter;
 import openfl.filters.BitmapFilter;
@@ -16,9 +17,9 @@ class AbandonedStreet extends BaseStage
 
 	var portCreditTxt:FlxText;
 	var skipSceneTxt:FlxText;
-    var skipDial:FlxPieDial;
-    var skipLerp:Float = 0.0;
-    var skipTmr:FlxTimer;
+	var skipDial:FlxPieDial;
+	var skipLerp:Float = 0.0;
+	var skipTmr:FlxTimer;
 
 	//MICKEY STAGE ASSETS
 	public static var colorsOrSmthElse:FlxSprite;
@@ -96,9 +97,28 @@ class AbandonedStreet extends BaseStage
 	var fuckingManage:Int = 0;
 
 	var tree:FlxSprite;
+
+	// ===== MODE RINGAN (HP) =====
+	public static var lite:Bool = #if mobile true #else false #end;
+	var warmSprites:Array<FlxSprite> = [];
+	var warmFrames:Int = 0;
+	var memoryKeys:Array<String> = [];
+	var shadowDad:Character;
+	var shadowBF:Character;
+
 	override function create()
 	{
 		pathWay = "abandonedStreet";
+
+		// variabel static dikosongkan supaya sisa lagu sebelumnya (restart) tidak terpakai
+		colorsOrSmthElse = bg = floor = stageCurtains = stageFront = null;
+		rain = heavyRain = tumbleWeed = lightning = lightningFore = null;
+		fakeLightOfHope = fireThing = fireForeground = null;
+		minnieBackground = totallyanoriginalname = null;
+		mickeySpirit = memoryMickey = null;
+		atmosphereParticle = ashParticle = null;
+		smokeShit = smokeFore = null;
+		fireTweenHandler = rainTween = null;
 
 		game.defaultCamZoom = 0.87;
 		game.cameraSpeed = 1;
@@ -135,7 +155,7 @@ class AbandonedStreet extends BaseStage
 		{
 			fireThing = new FlxSprite(0, -80);
 			fireThing.scale.set(5.85, 3);
-			fireThing.alpha = 0.0001;
+			fireThing.alpha = 0;
 			fireThing.antialiasing = ClientPrefs.data.antialiasing;
 			fireThing.frames = Paths.getSparrowAtlas(PlayState.pathway + 'delusional-fire');
 			fireThing.animation.addByPrefix('burning', 'delusional-fire fire-idle', 16, true);
@@ -145,7 +165,7 @@ class AbandonedStreet extends BaseStage
 		}
 		if (!ClientPrefs.data.lowQuality && PlayState.SONG.song == 'Delusional'){
 			mickeySpirit = new Character(-200, -700, "avier-bg");
-			mickeySpirit.alpha = 0.0001;
+			mickeySpirit.alpha = 0;
 			add(mickeySpirit);
 		}
 		
@@ -159,7 +179,7 @@ class AbandonedStreet extends BaseStage
 			item.active = false;
 		}
 		
-		if (!ClientPrefs.data.lowQuality && PlayState.SONG.song == "Delusional" || PlayState.SONG.song == 'delusional-anniversary')
+		if (!ClientPrefs.data.lowQuality && (PlayState.SONG.song == "Delusional" || PlayState.SONG.song == 'delusional-anniversary'))
 		{
 			lightning = new FlxSprite(359, 41);  // [resize_psych] posisi +(384,216)
 			lightning.frames = Paths.getSparrowAtlas(PlayState.pathway + "delusional/lightning");
@@ -168,13 +188,14 @@ class AbandonedStreet extends BaseStage
 			lightning.animation.addByPrefix('boom2', 'lightning2', 12);
 			lightning.scale.set(5.0, 5.0);  // [resize_psych]
 			lightning.scrollFactor.set(0.8, 0.8);
+			lightning.alpha = 0;
 			add(lightning);
 		}
 
 		if (PlayState.SONG.song == "Delusional" || PlayState.SONG.song == 'delusional-anniversary')
 		{
 			memoryMickey = new Character(575, 50, "Mickey-Bedroom", true);
-			memoryMickey.alpha = 0.0001;
+			memoryMickey.alpha = 0;
 			memoryMickey.cameras = [game.camVideo];
 			add(memoryMickey);
 
@@ -207,7 +228,7 @@ class AbandonedStreet extends BaseStage
 					smoke.y = 200;
 					smoke.scale.set(2.8, 2.5);
 					smoke.scrollFactor.set(1.2, 1.1);
-					smoke.alpha = 0.001;
+					smoke.alpha = 0;
 					smoke.antialiasing = ClientPrefs.data.antialiasing;
 					switch (smoke.ID)
 					{
@@ -241,11 +262,11 @@ class AbandonedStreet extends BaseStage
 			atmosphereParticle.width = 4787.45;
 			atmosphereParticle.alpha.set(1, 0.3);
 			atmosphereParticle.lifespan.set(1.9, 4.9);
-			atmosphereParticle.loadParticles(Paths.image(PlayState.pathway + 'dustParticle'), 500, 16, true);
-			atmosphereParticle.start(false, FlxG.random.float(.0521, .1060), 1000000);
+			atmosphereParticle.loadParticles(Paths.image(PlayState.pathway + 'dustParticle'), lite ? 40 : 500, 16, true);
+			atmosphereParticle.start(false, lite ? 0.2 : FlxG.random.float(.0521, .1060), 1000000);
 
 			ashParticle = new FlxEmitter(-2080.5, 2150.4);
-			for (i in 0 ... 100)
+			for (i in 0...(lite ? 30 : 100))
 				{
 					var blackParticle = new FlxParticle();
 					blackParticle.frames = Paths.getSparrowAtlas(PlayState.pathway + 'ashParticle');
@@ -262,7 +283,7 @@ class AbandonedStreet extends BaseStage
 			ashParticle.width = 4787.45;
 			ashParticle.alpha.set(1, 1);
 			ashParticle.lifespan.set(1.9, 4.9);
-			ashParticle.start(false, FlxG.random.float(.0521, .1060), 1000000);
+			ashParticle.start(false, lite ? 0.25 : FlxG.random.float(.0521, .1060), 1000000);
 			ashParticle.angle.set(290, 0);
 			ashParticle.launchAngle.set(0, 280);
 
@@ -280,7 +301,7 @@ class AbandonedStreet extends BaseStage
 				rain.animation.addByPrefix('drippin', 'Rain', 30, true);
 				rain.scale.set(5.0, 5.0);  // [resize_psych]
 				rain.antialiasing = ClientPrefs.data.antialiasing;
-				rain.alpha = 0.0001;
+				rain.alpha = 0;
 				rain.animation.play('drippin');
 
 				if (PlayState.SONG.song == "Delusional" || PlayState.SONG.song == 'delusional-anniversary')
@@ -290,7 +311,7 @@ class AbandonedStreet extends BaseStage
 					heavyRain.animation.addByPrefix('god is pissing omg', 'Rain full', 30, true);
 					heavyRain.scale.set(2, 2);
 					heavyRain.antialiasing = ClientPrefs.data.antialiasing;
-					heavyRain.alpha = 0.0001;
+					heavyRain.alpha = 0;
 					heavyRain.animation.play('god is pissing omg');
 				}
 			}
@@ -298,7 +319,7 @@ class AbandonedStreet extends BaseStage
 		if (PlayState.SONG.song == "Delusional" || PlayState.SONG.song == 'delusional-anniversary'){
 			blackBG = new FlxSprite().makeGraphic(3200,2000, FlxColor.BLACK);
 			add(blackBG);
-			blackBG.alpha=0.001;
+			blackBG.alpha = 0;
 			blackBG.scrollFactor.set(0,0);
 			blackBG.screenCenter();
 
@@ -308,7 +329,7 @@ class AbandonedStreet extends BaseStage
 			tree.animation.addByPrefix('idle', 'frame', 5, true);
 			tree.scale.set(1.8, 1.8);
 			tree.antialiasing = ClientPrefs.data.antialiasing;
-			tree.alpha = 0.0001;
+			tree.alpha = 0;
 			tree.animation.play('idle');
 			tree.screenCenter();
 			tree.y += 280;
@@ -383,39 +404,44 @@ class AbandonedStreet extends BaseStage
 		{	
 			if (!ClientPrefs.data.lowQuality)
 			{
+				// di mode ringan grup ini dibiarkan kosong (2 lapis asap depan dilewati)
 				smokeFore = new FlxTypedGroup();
 				add(smokeFore);
 
-				for (i in 0...spriteShitForeground.length)
+				if (!lite)
 				{
-					var smoke:FlxBackdrop = new FlxBackdrop(Paths.image(PlayState.pathway + spriteShitForeground[i]), X, 0, 0);
-					smoke.ID = i;
-					smoke.x = -20;
-					smoke.y = 200;
-					smoke.scale.set(2.8, 2.5);
-					smoke.scrollFactor.set(1.55, 1.32);
-					smoke.alpha = 0.001;
-					smoke.antialiasing = ClientPrefs.data.antialiasing;
-					switch (smoke.ID)
+					for (i in 0...spriteShitForeground.length)
 					{
-						case 0: smoke.velocity.set(230, 0);
-						case 1: smoke.velocity.set(-230, 0);
+						var smoke:FlxBackdrop = new FlxBackdrop(Paths.image(PlayState.pathway + spriteShitForeground[i]), X, 0, 0);
+						smoke.ID = i;
+						smoke.x = -20;
+						smoke.y = 200;
+						smoke.scale.set(2.8, 2.5);
+						smoke.scrollFactor.set(1.55, 1.32);
+						smoke.alpha = 0;
+						smoke.antialiasing = ClientPrefs.data.antialiasing;
+						switch (smoke.ID)
+						{
+							case 0: smoke.velocity.set(230, 0);
+							case 1: smoke.velocity.set(-230, 0);
+						}
+						smokeFore.add(smoke);
 					}
-					smokeFore.add(smoke);
-				}
 
-				lightningFore = new FlxSprite(324, 126);  // [resize_psych] posisi +(384,216)
-				lightningFore.frames = Paths.getSparrowAtlas(PlayState.pathway + "lightning");
-				lightningFore.animation.addByPrefix('boom', 'lightning1', 12);
-				lightningFore.animation.addByPrefix('boom2', 'lightning2', 12);
-				lightningFore.scale.set(6.12, 6.12);  // [resize_psych]
-				lightningFore.scrollFactor.set(1.32, 1.32);
-				lightningFore.antialiasing = ClientPrefs.data.antialiasing;
-				add(lightningFore);
+					lightningFore = new FlxSprite(324, 126);  // [resize_psych] posisi +(384,216)
+					lightningFore.frames = Paths.getSparrowAtlas(PlayState.pathway + "lightning");
+					lightningFore.animation.addByPrefix('boom', 'lightning1', 12);
+					lightningFore.animation.addByPrefix('boom2', 'lightning2', 12);
+					lightningFore.scale.set(6.12, 6.12);  // [resize_psych]
+					lightningFore.scrollFactor.set(1.32, 1.32);
+					lightningFore.antialiasing = ClientPrefs.data.antialiasing;
+					lightningFore.alpha = 0;
+					add(lightningFore);
+				}
 
 				fireForeground = new FlxSprite(0, 550);
 				fireForeground.scale.set(7.8, 5);
-				fireForeground.alpha = 0.001;
+				fireForeground.alpha = 0;
 				fireForeground.frames = Paths.getSparrowAtlas(PlayState.pathway + 'delusional-fire');
 				fireForeground.animation.addByPrefix('burningShit', 'delusional-fire fire-idle', 16, true);
 				fireForeground.scrollFactor.set(1.35, 1.18);
@@ -446,9 +472,9 @@ class AbandonedStreet extends BaseStage
 			if (!ClientPrefs.data.lowQuality)
 			{
 				stageFront.y -= 250;
-				stageFront.alpha = 0.001;
-				floor.alpha = 0.001;
-				bg.alpha = 0.001;
+				stageFront.alpha = 0;
+				floor.alpha = 0;
+				bg.alpha = 0;
 			}
 			game.camBars.fade(0x000000, .0001);
 			// i dont know what caused to Manage Lyrics to happen but, new text for this only ^^
@@ -457,14 +483,14 @@ class AbandonedStreet extends BaseStage
 				newTextShi.scrollFactor.set(0,0);
 				newTextShi.text = anniversaryArray[8];
 				add(newTextShi);
-				newTextShi.alpha = 0.0001;
+				newTextShi.alpha = 0;
 				newTextShi.cameras = [camOther];
 
 				satzText = new FlxText(0,((ClientPrefs.data.downScroll) ? -100 :Std.int(FlxG.height + 100))).setFormat("disneyFreeplayFont.ttf", 32, FlxColor.RED, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 				satzText.scrollFactor.set(0,0);
 				satzText.text = anniversaryArray[8];
 				add(satzText);
-				satzText.alpha = 0.0001;
+				satzText.alpha = 0;
 				satzText.cameras = [camOther];
 			
 		}
@@ -498,6 +524,54 @@ class AbandonedStreet extends BaseStage
 				i.cameras = [camHUD];
 			}
 		}
+
+		warmUpAll();
+	}
+
+	// ===== PEMANASAN TEKSTUR =====
+	// Semua gambar yang baru muncul di tengah lagu dimuat dan dikirim ke GPU di awal,
+	// supaya tidak patah saat step-nya tiba.
+	function warmUpAll()
+	{
+		var list:Array<FlxSprite> = [fireThing, fireForeground, rain, heavyRain, lightning, lightningFore, tree, mickeySpirit, memoryMickey, stageFront];
+		for (spr in list)
+			if (spr != null)
+				warmUp(spr.graphic);
+
+		for (grp in [smokeShit, smokeFore])
+			if (grp != null)
+				for (spr in grp.members)
+					if (spr != null)
+						warmUp(spr.graphic);
+
+		if (PlayState.SONG.song == "Delusional")
+		{
+			warmUp(Paths.image(PlayState.pathway + 'delusional/street-bg'));
+			warmUp(Paths.image(PlayState.pathway + 'delusional/street-delusional'));
+			warmUp(Paths.image(PlayState.pathway + 'AHHH_FUCK_YOU_MINNIE'));
+			for (key in memoryKeys)
+				warmUp(Paths.image(PlayState.pathway + key));
+		}
+		warmFrames = 10;
+	}
+
+	function warmUp(graphic:FlxGraphic)
+	{
+		if (graphic == null) return;
+		var s:FlxSprite = new FlxSprite().loadGraphic(graphic);
+		s.setGraphicSize(2, 2);
+		s.updateHitbox();
+		s.scrollFactor.set();
+		s.alpha = 0.01;
+		s.cameras = [camOther];
+		add(s);
+		warmSprites.push(s);
+	}
+
+	override function eventPushed(event:EventNote)
+	{
+		if (event.event == 'Delusional Events' && Std.parseFloat(event.value1) == 61 && !memoryKeys.contains(event.value2))
+			memoryKeys.push(event.value2);
 	}
 
 	// ===== FILTER RINGAN UNTUK HP =====
@@ -559,14 +633,17 @@ class AbandonedStreet extends BaseStage
 	{
 		if (!ClientPrefs.data.lowQuality)
 		{
-			if (PlayState.SONG.song == "Delusional" && FlxG.random.bool(3) && tumbleWeed == null && curBeat < 474)
-				summonWeedMakerLmfao();
-			else if (PlayState.SONG.song != "Delusional" && FlxG.random.bool(3) && tumbleWeed == null)
-				summonWeedMakerLmfao();
-
-			if (PlayState.SONG.song == "Delusional" && curBeat > 880 && !ClientPrefs.data.lowQuality)
+			if (!lite)
 			{
-				if (FlxG.random.bool(45)) lightningStrike();
+				if (PlayState.SONG.song == "Delusional" && FlxG.random.bool(3) && tumbleWeed == null && curBeat < 474)
+					summonWeedMakerLmfao();
+				else if (PlayState.SONG.song != "Delusional" && FlxG.random.bool(3) && tumbleWeed == null)
+					summonWeedMakerLmfao();
+			}
+
+			if (PlayState.SONG.song == "Delusional" && curBeat > 880)
+			{
+				if (FlxG.random.bool(lite ? 20 : 45)) lightningStrike();
 				if (FlxG.random.bool(36)) lightningStrikeFore();
 			}
 		}
@@ -589,6 +666,16 @@ class AbandonedStreet extends BaseStage
 
 	override function update(elapsed:Float)
 	{
+		if (warmFrames > 0 && --warmFrames == 0)
+		{
+			for (s in warmSprites)
+			{
+				remove(s);
+				s.destroy();
+			}
+			warmSprites = [];
+		}
+
 		shaderAnim = Conductor.songPosition / 1000;
 		
 		switch (PlayState.SONG.song)
@@ -612,12 +699,15 @@ class AbandonedStreet extends BaseStage
 							setHudFilters([]);
 						}
 					}
-					dramaticCamMovement.setFloat('time', shaderAnim);
-					if (PlayState.SONG.song == "Delusional")
+					else
 					{
-						delusionalShift.setFloat('iTime', shaderAnim);
-						delusionalShift.setFloat('uTime', shaderAnim);
-						heatWaveEffect.setFloat("iTime", shaderAnim);
+						dramaticCamMovement.setFloat('time', shaderAnim);
+						if (PlayState.SONG.song == "Delusional")
+						{
+							delusionalShift.setFloat('iTime', shaderAnim);
+							delusionalShift.setFloat('uTime', shaderAnim);
+							heatWaveEffect.setFloat("iTime", shaderAnim);
+						}
 					}
 				}
 		}
@@ -625,48 +715,41 @@ class AbandonedStreet extends BaseStage
 		switch (game.dad.curCharacter)
 		{
 			case 'delusional-mickey':
-				game.dad.setPosition(-260 + (game.dad.curCharacter == 'avier-whistle' ? 495 : game.dad.curCharacter == 'lunamick-new' ? 495 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 495 : 0), 120 + (game.dad.curCharacter == 'avier-whistle' ? 420 : game.dad.curCharacter == 'lunamick-new' ? 420 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 420 : 0));  // [resize_psych] dad (-260,120) avier-whistle(+495,420), lunamick-new(+495,420), mick-lunacyEnd(+0,0), mickey-FINAL-HOLYSHI(+495,420)
+				game.dad.setPosition(-260, 120);  // [resize_psych] dad (-260,120)
 			case 'mickey-delu-intro':
 				game.dad.setPosition(-210, 180);
 			case 'death-part-1':
-				game.dad.setPosition(-450 + (game.dad.curCharacter == 'avier-whistle' ? 495 : game.dad.curCharacter == 'lunamick-new' ? 495 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 495 : 0), 100 + (game.dad.curCharacter == 'avier-whistle' ? 420 : game.dad.curCharacter == 'lunamick-new' ? 420 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 420 : 0));  // [resize_psych] dad (-450,100) avier-whistle(+495,420), lunamick-new(+495,420), mick-lunacyEnd(+0,0), mickey-FINAL-HOLYSHI(+495,420)
+				game.dad.setPosition(-450, 100);  // [resize_psych] dad (-450,100)
 			case 'death-part-2':
-				game.dad.setPosition(-430 + (game.dad.curCharacter == 'avier-whistle' ? 495 : game.dad.curCharacter == 'lunamick-new' ? 495 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 495 : 0), 100 + (game.dad.curCharacter == 'avier-whistle' ? 420 : game.dad.curCharacter == 'lunamick-new' ? 420 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 420 : 0));  // [resize_psych] dad (-430,100) avier-whistle(+495,420), lunamick-new(+495,420), mick-lunacyEnd(+0,0), mickey-FINAL-HOLYSHI(+495,420)
+				game.dad.setPosition(-430, 100);  // [resize_psych] dad (-430,100)
 			case 'delumickey' | 'deluMick-eyeless':
 				game.dad.setPosition(-471, 75.5);  // [resize_psych] dad (-870,-185) delumickey(+399,260.5), deluMick-eyeless(+399,260.5)
+			case 'avier-whistle' | 'lunamick-new' | 'mickey-FINAL-HOLYSHI':
+				game.dad.setPosition(-375, 230);  // [resize_psych] dad (-870,-190) +(495,420)
 			default:
-				game.dad.setPosition(-870 + (game.dad.curCharacter == 'avier-whistle' ? 495 : game.dad.curCharacter == 'lunamick-new' ? 495 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 495 : 0), -190 + (game.dad.curCharacter == 'avier-whistle' ? 420 : game.dad.curCharacter == 'lunamick-new' ? 420 : game.dad.curCharacter == 'mickey-FINAL-HOLYSHI' ? 420 : 0));  // [resize_psych] dad (-870,-190) avier-whistle(+495,420), lunamick-new(+495,420), mick-lunacyEnd(+0,0), mickey-FINAL-HOLYSHI(+495,420)
+				game.dad.setPosition(-870, -190);
 		}
 		switch (game.boyfriend.curCharacter)
 		{
-			case 'evildelu': game.boyfriend.setPosition(550 + (game.boyfriend.curCharacter == 'bf-fake-new' ? 405 : game.boyfriend.curCharacter == 'bf-lunacy' ? 405 : 0), 190 + (game.boyfriend.curCharacter == 'bf-fake-new' ? 315 : game.boyfriend.curCharacter == 'bf-lunacy' ? 318.5 : 0));  // [resize_psych] boyfriend (550,190) SoloAvier(+0,0), bf-fake-new(+405,315), bf-lunacy(+405,318.5)
+			case 'evildelu': game.boyfriend.setPosition(550, 190);
 			case 'bf-delu-intro': game.boyfriend.setPosition(750, 350);
 			case 'bf-demon': game.boyfriend.setPosition(505, 331.5);  // [resize_psych] boyfriend (275,65) bf-demon(+230,266.5)
 			case 'Mickey-Bedroom': game.boyfriend.setPosition(959, 350);  // [resize_psych] boyfriend (575,50) Mickey-Bedroom(+384,300)
-			default: game.boyfriend.setPosition(275 + (game.boyfriend.curCharacter == 'bf-fake-new' ? 405 : game.boyfriend.curCharacter == 'bf-lunacy' ? 405 : 0), 50 + (game.boyfriend.curCharacter == 'bf-fake-new' ? 315 : game.boyfriend.curCharacter == 'bf-lunacy' ? 318.5 : 0));  // [resize_psych] boyfriend (275,50) SoloAvier(+0,0), bf-fake-new(+405,315), bf-lunacy(+405,318.5)
+			case 'bf-fake-new': game.boyfriend.setPosition(680, 365);  // [resize_psych] boyfriend (275,50) +(405,315)
+			case 'bf-lunacy': game.boyfriend.setPosition(680, 368.5);  // [resize_psych] boyfriend (275,50) +(405,318.5)
+			default: game.boyfriend.setPosition(275, 50);
 		}
 
 		if (PlayState.SONG.song == "Isolated")
 		{
-			var mult:Float = FlxMath.lerp(1, demonBFIcon.scale.x, CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1));
-			demonBFIcon.scale.set(mult, mult);
-			demonBFIcon.updateHitbox();
+			var t:Float = CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1);
+			for (icon in [demonBFIcon, lunacyIcon, isolatedHappy, fakeBFLosingFrame])
+			{
+				var mult:Float = FlxMath.lerp(1, icon.scale.x, t);
+				icon.scale.set(mult, mult);
+				icon.updateHitbox();
+			}
 
-			var mult:Float = FlxMath.lerp(1, lunacyIcon.scale.x, CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1));
-			lunacyIcon.scale.set(mult, mult);
-			lunacyIcon.updateHitbox();
-
-			var mult:Float = FlxMath.lerp(1, isolatedHappy.scale.x, CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1));
-			isolatedHappy.scale.set(mult, mult);
-			isolatedHappy.updateHitbox();
-
-			var mult:Float = FlxMath.lerp(1, fakeBFLosingFrame.scale.x, CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1));
-			fakeBFLosingFrame.scale.set(mult, mult);
-			fakeBFLosingFrame.updateHitbox();
-		}
-
-		if (PlayState.SONG.song == "Isolated")
-		{
 			fakeBFLosingFrame.x = demonBFIcon.x = demonBFScary.x = game.iconP1.x;
 			fakeBFLosingFrame.y = demonBFIcon.y = demonBFScary.y = game.iconP1.y;
 
@@ -674,7 +757,7 @@ class AbandonedStreet extends BaseStage
 			isolatedHappy.y = lunacyIcon.y = delusionalIcon.y = game.iconP2.y;
 		}
 
-		if (isStoryMode && !seenCutscene && PlayState.SONG.song != "Delusional")
+		if (isStoryMode && !seenCutscene && PlayState.SONG.song != "Delusional" && skipDial != null)
 		{
 			if (FlxG.keys.justPressed.ANY)
 			{
@@ -722,6 +805,7 @@ class AbandonedStreet extends BaseStage
 				}
 				skipDial.visible = false;
 				skipSceneTxt.visible = false;
+				skipDial.amount = 0; // supaya startCountdown tidak dipanggil berulang
 				startCountdown();
 			}
 
@@ -766,20 +850,17 @@ class AbandonedStreet extends BaseStage
 		}
 	}
 
-	override function eventPushedUnique(event:EventNote)
-	{
-		// preload the ruined street asset
-		switch(event.event)
-		{ 
-			case 'Delusional Events':
-				var eventData:Float = Std.parseFloat(event.value1);
-				switch (eventData)
-				{
-					case 24: Paths.image(PlayState.pathway + "delusional/streetDestroyed");
-				}
-		}
-	}
 	var g_:Int = 0;
+
+	function tweenSmoke(props:Dynamic, time:Float, ?ease:Float->Float)
+	{
+		for (grp in [smokeShit, smokeFore])
+			if (grp != null)
+				grp.forEachAlive(function(spr:FlxSprite)
+				{
+					FlxTween.tween(spr, props, time, {ease: ease});
+				});
+	}
 
 	// For events
 	override function eventCalled(eventName:String, value1:String, value2:String, flValue1:Null<Float>, flValue2:Null<Float>, strumTime:Float)
@@ -787,7 +868,7 @@ class AbandonedStreet extends BaseStage
 		switch(eventName)
 		{
 			case 'Toggle Shadow Drop':
-				if (!ClientPrefs.data.lowQuality)
+				if (!ClientPrefs.data.lowQuality && !lite)
 				{
 					game.dad.shader = game.dad.shader == mickeyShader ? null : mickeyShader;
 					game.boyfriend.shader = game.boyfriend.shader == satanShader ? null : satanShader;
@@ -795,12 +876,21 @@ class AbandonedStreet extends BaseStage
 					mickeyShader.attachedSprite = game.dad;
 					satanShader.attachedSprite = game.boyfriend;
 
-					game.dad.animation.onFrameChange.add(function(name, frameNum, frameIndex) { //this took fucking ages to figure out only to realize i'm a stupid fucking moron (don)
-					mickeyShader.updateFrameInfo(game.dad.frame);
-					});
-					game.boyfriend.animation.onFrameChange.add(function(name, frameNum, frameIndex) {
-						satanShader.updateFrameInfo(game.boyfriend.frame);
-					});
+					// listener cukup dipasang sekali per karakter
+					if (shadowDad != game.dad)
+					{
+						shadowDad = game.dad;
+						game.dad.animation.onFrameChange.add(function(name, frameNum, frameIndex) { //this took fucking ages to figure out only to realize i'm a stupid fucking moron (don)
+							mickeyShader.updateFrameInfo(game.dad.frame);
+						});
+					}
+					if (shadowBF != game.boyfriend)
+					{
+						shadowBF = game.boyfriend;
+						game.boyfriend.animation.onFrameChange.add(function(name, frameNum, frameIndex) {
+							satanShader.updateFrameInfo(game.boyfriend.frame);
+						});
+					}
 				}
 			case 'Icon Handler':
 				var eventData:Float = Std.parseFloat(value1);
@@ -897,7 +987,7 @@ class AbandonedStreet extends BaseStage
 					FlxTween.tween(game.globalGradient, {alpha: 0.8}, 10);
 			case 'Fire Handler':
 				var triggerInfo:Array<String> = value1.split(',');
-				if (!ClientPrefs.data.lowQuality)
+				if (fireThing != null)
 				{
 					if (fireTweenHandler != null)
 						fireTweenHandler.cancel();
@@ -911,18 +1001,15 @@ class AbandonedStreet extends BaseStage
 
 			case 'Rain Handler':
 				var triggerInfo:Array<String> = value1.split(',');
-				if (!ClientPrefs.data.lowQuality)
+				if (rain != null)
 				{
 					if (rainTween != null)
 						rainTween.cancel();
 
-					if (rain != null)
+					rainTween = FlxTween.tween(rain, {alpha: Std.parseFloat(triggerInfo[0])}, Std.parseFloat(triggerInfo[1]), {ease: PlayState.returnTweenEase(value2), onComplete: function(twn:FlxTween)
 					{
-						rainTween = FlxTween.tween(rain, {alpha: Std.parseFloat(triggerInfo[0])}, Std.parseFloat(triggerInfo[1]), {ease: PlayState.returnTweenEase(value2), onComplete: function(twn:FlxTween)
-						{
-							rainTween = null;
-						}});
-					}
+						rainTween = null;
+					}});
 				}
 			case 'Delusional Events':
 				var eventData:Float = Std.parseFloat(value1);
@@ -943,11 +1030,12 @@ class AbandonedStreet extends BaseStage
 						//Stuff For the Rain
 						if (rain != null) 
 						{
+							if (rainTween != null) rainTween.cancel();
 							rain.kill();
 							rain.destroy();
 							rain = null;
 						}
-						if (heavyRain != null && !ClientPrefs.data.lowQuality)
+						if (heavyRain != null)
 							heavyRain.alpha = 0.21;
 					case 4:
 						game.camVideo.alpha = 0.0001;
@@ -966,33 +1054,17 @@ class AbandonedStreet extends BaseStage
 						game.camVideo.alpha = 0.0001;
 						if (ClientPrefs.data.flashing)
 							camGame.flash(FlxColor.WHITE, 0.5);
-						if (ClientPrefs.data.shaders)
+						// HP: filternya sama terus, jadi tidak perlu dipasang ulang
+						if (ClientPrefs.data.shaders && !lightFilters)
 						{
-                            if (!ClientPrefs.data.lowQuality)
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(dramaticCamMovement),
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader),
-                                    new ShaderFilter(delusionalShift)
-                                ]);
-                                setHudFilters([
-									new ShaderFilter(chromNormalShader), 
-									new ShaderFilter(delusionalShift)]);
-                            }
-                            else
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader),
-                                    new ShaderFilter(delusionalShift)
-                                ]);
-                                setHudFilters([
-									new ShaderFilter(chromNormalShader), 
-									new ShaderFilter(delusionalShift)]);
-                            }
+							var f:Array<BitmapFilter> = [];
+							if (!ClientPrefs.data.lowQuality) f.push(new ShaderFilter(dramaticCamMovement));
+							f.push(new ShaderFilter(monitorFilter));
+							f.push(new ShaderFilter(chromZoomShader));
+							f.push(new ShaderFilter(chromNormalShader));
+							f.push(new ShaderFilter(delusionalShift));
+							setGameFilters(f);
+							setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
 						}
 					case 6:
 						game.chromTween = null;
@@ -1006,48 +1078,33 @@ class AbandonedStreet extends BaseStage
 					case 10:
 						game.boundValue = 2;
 						game.drainValue = 0;
-						if (!ClientPrefs.data.lowQuality)
+						if (atmosphereParticle != null) atmosphereParticle.visible = false;
+						if (ashParticle != null) ashParticle.visible = false;
+						if (ClientPrefs.data.shaders && !lightFilters)
 						{
-							atmosphereParticle.visible = false;
-							ashParticle.visible = false;
-						}
-						if (ClientPrefs.data.shaders)
-						{
-                            if (!ClientPrefs.data.lowQuality)
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(dramaticCamMovement),
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader)
-                                ]);
-                               setHudFilters([new ShaderFilter(chromNormalShader)]);
-                            }
-                            else
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader)
-                                ]);
-                                setHudFilters([new ShaderFilter(chromNormalShader)]);
-                            }
+							var f:Array<BitmapFilter> = [];
+							if (!ClientPrefs.data.lowQuality) f.push(new ShaderFilter(dramaticCamMovement));
+							f.push(new ShaderFilter(monitorFilter));
+							f.push(new ShaderFilter(chromZoomShader));
+							f.push(new ShaderFilter(chromNormalShader));
+							setGameFilters(f);
+							setHudFilters([new ShaderFilter(chromNormalShader)]);
 						}
 						PlayState.useFakeDeluName = true;
 						game.chromEffect = 0.00001;
-						dad.alpha = 0.0001;
+						dad.alpha = 0;
 
 						game.boyfriend.x += 1000;
-						boyfriend.alpha = 0.0001;
+						boyfriend.alpha = 0;
 					case 11:
 						FlxTween.tween(boyfriend, {alpha: 0.45}, 2.5, {ease: FlxEase.expoOut});
 					case 12:
 						minnieJumpscare.play();
 						minnieJumpscare.visible = true;
-						game.boyfriend.alpha = 0.0001; 
+						game.boyfriend.alpha = 0; 
 					case 57:
 						var previousY:Int = Std.int(boyfriend.y);
-						if (blackBG.alpha == 0.001){
+						if (blackBG.alpha == 0){
 							tree.alpha = 1;
 							blackBG.alpha = 1;
 							boyfriend.y = previousY + 50; 
@@ -1061,8 +1118,8 @@ class AbandonedStreet extends BaseStage
 							blackBG.alpha =0;
 						}
 					case 50: // doing ts cause lazy
-						FlxTween.tween(boyfriend, {alpha: 0.001}, 11, {ease: FlxEase.cubeInOut});
-						FlxTween.tween(tree, {alpha: 0.001}, 8,{ease:FlxEase.cubeInOut});
+						FlxTween.tween(boyfriend, {alpha: 0}, 11, {ease: FlxEase.cubeInOut});
+						FlxTween.tween(tree, {alpha: 0}, 8,{ease:FlxEase.cubeInOut});
 
 					case 53:
 						dad.alpha = 1; 
@@ -1078,127 +1135,90 @@ class AbandonedStreet extends BaseStage
 						game.boundValue = 0.45;
 						game.drainValue = 0.032;
 						PlayState.useFakeDeluName = false;
-						if (ClientPrefs.data.shaders)
+						if (ClientPrefs.data.shaders && !lightFilters)
 						{
-                            if (!ClientPrefs.data.lowQuality)
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(dramaticCamMovement),
-									new ShaderFilter(heatWaveEffect),
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader),
-                                    new ShaderFilter(delusionalShift)
-                                ]);
-                                setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
-                            }
-                            else
-                            {
-                                setGameFilters([
-                                    new ShaderFilter(monitorFilter),
-                                    new ShaderFilter(chromZoomShader),
-                                    new ShaderFilter(chromNormalShader),
-                                    new ShaderFilter(delusionalShift)
-                                ]);
-                                setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
-                            }
+							var f:Array<BitmapFilter> = [];
+							if (!ClientPrefs.data.lowQuality)
+							{
+								f.push(new ShaderFilter(dramaticCamMovement));
+								f.push(new ShaderFilter(heatWaveEffect));
+							}
+							f.push(new ShaderFilter(monitorFilter));
+							f.push(new ShaderFilter(chromZoomShader));
+							f.push(new ShaderFilter(chromNormalShader));
+							f.push(new ShaderFilter(delusionalShift));
+							setGameFilters(f);
+							setHudFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(delusionalShift)]);
 						}
 					case 14:
-						FlxTween.tween(mickeySpirit, {alpha: 0.6}, 2, {ease: FlxEase.sineOut});
+						if (mickeySpirit != null) FlxTween.tween(mickeySpirit, {alpha: 0.6}, 2, {ease: FlxEase.sineOut});
 					case 15:
-						FlxTween.tween(mickeySpirit, {alpha: 0}, 4, {ease: FlxEase.quartOut});
+						if (mickeySpirit != null) FlxTween.tween(mickeySpirit, {alpha: 0}, 4, {ease: FlxEase.quartOut});
 					
 					case 16:
-						FlxTween.tween(fakeLightOfHope, {alpha: 0.001}, 1.7);
+						FlxTween.tween(fakeLightOfHope, {alpha: 0}, 1.7);
 						FlxTween.tween(floor, {alpha: 1}, 1.7);
 						FlxTween.tween(bg, {alpha: 1}, 1.7, {startDelay:1.75});
-						if (!ClientPrefs.data.lowQuality) FlxTween.tween(stageFront, {alpha: 1}, 1.5);
+						if (stageFront != null) FlxTween.tween(stageFront, {alpha: 1}, 1.5);
 					
 					case 17:
-						if (!ClientPrefs.data.lowQuality)
-						{
-							smokeShit.forEach(function(spr:FlxSprite)
-							{
-								FlxTween.tween(spr, {alpha: 0.55}, 1.5);
-							});
-							smokeFore.forEach(function(spr:FlxSprite)
-								{
-									FlxTween.tween(spr, {alpha: 0.55}, 1.5);
-							});
-						}
+						tweenSmoke({alpha: 0.55}, 1.5);
 
 					case 18:
-						if (!ClientPrefs.data.lowQuality)
-						{
-							FlxTween.tween(fireThing, {alpha: 1}, 1);
-						}
+						if (fireThing != null) FlxTween.tween(fireThing, {alpha: 1}, 1);
 					case 19:
-						if (!ClientPrefs.data.lowQuality)
-						{
-							smokeShit.forEach(function(spr:FlxSprite)
-							{
-								FlxTween.tween(spr, {alpha: 0.25}, 1.5);
-							});
-							smokeFore.forEach(function(spr:FlxSprite)
-							{
-									FlxTween.tween(spr, {alpha: 0.25}, 1.5);
-							});
-						}
+						tweenSmoke({alpha: 0.25}, 1.5);
 					case 20:
-						colorsOrSmthElse.kill();
-						colorsOrSmthElse.destroy();
-						colorsOrSmthElse = null;
-						if (!ClientPrefs.data.lowQuality)
+						if (colorsOrSmthElse != null)
 						{
-							fireThing.visible = false;
-							smokeShit.forEach(function(spr:FlxSprite)
-							{
-								spr.visible = false;
-							});
-							smokeFore.forEach(function(spr:FlxSprite)
-							{
-								spr.visible = false;
-							});
-							heavyRain.visible = false;
-							totallyanoriginalname.visible = true;
-							stageCurtains.visible = false;
+							colorsOrSmthElse.kill();
+							colorsOrSmthElse.destroy();
+							colorsOrSmthElse = null;
+						}
+						if (fireThing != null) fireThing.visible = false;
+						for (grp in [smokeShit, smokeFore])
+							if (grp != null) grp.visible = false;
+						if (heavyRain != null) heavyRain.visible = false;
+						if (totallyanoriginalname != null) totallyanoriginalname.visible = true;
+						if (stageCurtains != null) stageCurtains.visible = false;
+						if (stageFront != null)
+						{
 							stageFront.kill();
 							stageFront.destroy();
 							stageFront = null;
 						}
 						floor.visible = false;
 						bg.visible = false;
-						minnieBackground.visible = false; // not gonna be used for this ok
+						if (minnieBackground != null) minnieBackground.visible = false; // not gonna be used for this ok
 					case 21:
-						if (!ClientPrefs.data.lowQuality)
+						if (stageCurtains != null)
 						{
-							stageCurtains.alpha = 0.0001;
+							stageCurtains.alpha = 0;
 							stageCurtains.visible = true;
 						}
 					case 22:
-						if (!ClientPrefs.data.lowQuality)
+						if (stageCurtains != null)
 						{
 							stageCurtains.alpha = 1;
 							FlxTween.tween(stageCurtains, {alpha: 0}, 1, {ease: FlxEase.circOut});
 						}
 					case 23:
-						if (!ClientPrefs.data.lowQuality)
+						if (stageCurtains != null)
 							FlxTween.tween(stageCurtains, {alpha: 1}, 5);
 					case 24:
-						if (!ClientPrefs.data.lowQuality)
+						for (grp in [smokeShit, smokeFore])
+							if (grp != null) grp.visible = true;
+						if (smokeShit != null) smokeShit.forEach(function(spr:FlxSprite) { spr.alpha = 0.7; });
+						if (smokeFore != null) smokeFore.forEach(function(spr:FlxSprite) { spr.alpha = 0.74; });
+						if (heavyRain != null) heavyRain.visible = true;
+						if (totallyanoriginalname != null)
 						{
-							smokeShit.forEach(function(spr:FlxSprite)
-								{
-									spr.alpha = 0.7;
-								});
-								smokeFore.forEach(function(spr:FlxSprite)
-								{
-									spr.alpha = 0.74;
-								});
-							heavyRain.visible = true;
 							totallyanoriginalname.kill();
 							totallyanoriginalname.destroy();
 							totallyanoriginalname = null;
+						}
+						if (fireThing != null)
+						{
 							fireThing.visible = true;
 							fireThing.alpha = 0.55;
 						}
@@ -1207,78 +1227,66 @@ class AbandonedStreet extends BaseStage
 						bg.visible = true;
 						floor.visible = true;
 						fakeLightOfHope.alpha = 0.5;
-						minnieBackground.kill();
-						minnieBackground.destroy();
-						minnieBackground = null;
+						if (minnieBackground != null)
+						{
+							minnieBackground.kill();
+							minnieBackground.destroy();
+							minnieBackground = null;
+						}
 					case 25:
 						fakeLightOfHope.alpha = 1;
 						FlxTween.tween(fakeLightOfHope, {alpha: 0.5}, 0.85);
 					case 26:
-						FlxTween.tween(fakeLightOfHope, {alpha: 1, color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-						if (!ClientPrefs.data.lowQuality) 
-							FlxTween.tween(fireThing, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-						FlxTween.tween(floor, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-						if (!ClientPrefs.data.lowQuality)
-						{
-							FlxTween.tween(fireForeground, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-							FlxTween.tween(heavyRain, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-							smokeShit.forEach(function(spr:FlxSprite)
-							{
+						for (spr in [fakeLightOfHope, fireThing, floor, fireForeground, heavyRain])
+							if (spr != null)
 								FlxTween.tween(spr, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-							});
-							smokeFore.forEach(function(spr:FlxSprite)
-							{
-								FlxTween.tween(spr, {color: FlxColor.RED}, 2, {ease: FlxEase.circInOut});
-							});
-						}
+						FlxTween.tween(fakeLightOfHope, {alpha: 1}, 2, {ease: FlxEase.circInOut});
+						tweenSmoke({color: FlxColor.RED}, 2, FlxEase.circInOut);
 					case 27:
 						FlxTween.tween(fakeLightOfHope, {color: FlxColor.WHITE}, 0.5, {ease: FlxEase.circOut});
-						if (!ClientPrefs.data.lowQuality) FlxTween.tween(fireThing, {color: FlxColor.WHITE, alpha: 0.75}, 1.2, {ease: FlxEase.circOut});
+						if (fireThing != null) FlxTween.tween(fireThing, {color: FlxColor.WHITE, alpha: 0.75}, 1.2, {ease: FlxEase.circOut});
 						FlxTween.tween(floor, {color: FlxColor.WHITE}, 0.5, {ease: FlxEase.circOut});
-						if (!ClientPrefs.data.lowQuality)
-						{
-							lightningStrike();
-							lightningStrikeFore();
-							FlxTween.tween(fireForeground, {color: FlxColor.WHITE, alpha: 0.6}, 2, {ease: FlxEase.circOut});
-							FlxTween.tween(heavyRain, {color: FlxColor.fromRGB(252, 141, 141)}, 0.5, {ease: FlxEase.circOut});
-							smokeShit.forEach(function(spr:FlxSprite)
-							{
-								FlxTween.tween(spr, {color: FlxColor.WHITE}, 0.5, {ease: FlxEase.circOut});
-							});
-							smokeFore.forEach(function(spr:FlxSprite)
-							{
-								FlxTween.tween(spr, {color: FlxColor.WHITE}, 0.5, {ease: FlxEase.circOut});
-							});
-						}
+						lightningStrike();
+						lightningStrikeFore();
+						if (fireForeground != null) FlxTween.tween(fireForeground, {color: FlxColor.WHITE, alpha: 0.6}, 2, {ease: FlxEase.circOut});
+						if (heavyRain != null) FlxTween.tween(heavyRain, {color: FlxColor.fromRGB(252, 141, 141)}, 0.5, {ease: FlxEase.circOut});
+						tweenSmoke({color: FlxColor.WHITE}, 0.5, FlxEase.circOut);
 					case 28:
 						FlxTween.tween(fakeLightOfHope, {alpha: 0}, 2);
-						if (!ClientPrefs.data.lowQuality) FlxTween.tween(fireThing, {alpha: 1}, 2);
+						if (fireThing != null) FlxTween.tween(fireThing, {alpha: 1}, 2);
 					case 29:
-						if (!ClientPrefs.data.lowQuality)
+						if (fireForeground != null)
 						{
+							FlxTween.cancelTweensOf(fireForeground);
 							fireForeground.kill();
 							fireForeground.destroy();
 							fireForeground = null;
-							smokeShit.forEach(function(spr:FlxSprite)
+						}
+						for (grp in [smokeShit, smokeFore])
+							if (grp != null)
+								grp.forEach(function(spr:FlxSprite)
 								{
+									FlxTween.cancelTweensOf(spr);
 									spr.kill();
 									spr.destroy();
-									spr = null;
 								});
-								smokeFore.forEach(function(spr:FlxSprite)
-								{
-									spr.kill();
-									spr.destroy();
-									spr = null;
-								});
+						if (smokeShit != null) smokeShit.clear();
+						if (smokeFore != null) smokeFore.clear();
+						if (fireThing != null)
+						{
+							FlxTween.cancelTweensOf(fireThing);
 							fireThing.kill();
 							fireThing.destroy();
 							fireThing = null;
+						}
+						if (heavyRain != null)
+						{
+							FlxTween.cancelTweensOf(heavyRain);
 							heavyRain.kill();
 							heavyRain.destroy();
 							heavyRain = null;
-							stageCurtains.visible = true;
 						}
+						if (stageCurtains != null) stageCurtains.visible = true;
 						floor.kill();
 						floor.destroy();
 						floor = null;
@@ -1298,7 +1306,7 @@ class AbandonedStreet extends BaseStage
 						newTextShi.y = ((ClientPrefs.data.downScroll) ? -100 :Std.int(FlxG.height + 100));
 						satzText.y = ((ClientPrefs.data.downScroll) ? -100 :Std.int(FlxG.height + 100));
 						fuckingManage++;
-						newTextShi.alpha = 0.001;
+						newTextShi.alpha = 0;
 						newTextShi.text = anniversaryArray[fuckingManage];
 						satzText.text = anniversaryArray[fuckingManage];
 						newTextShi.screenCenter(X);
@@ -1310,35 +1318,32 @@ class AbandonedStreet extends BaseStage
 
 					case 61: 
 						g_++;
-						var fuckassBlastMemoryFuckYou:FlxSprite = new FlxSprite(0,200).loadGraphic(Paths.image(PlayState.pathway + value2));
-						fuckassBlastMemoryFuckYou.cameras = [camHUD];
-						add(fuckassBlastMemoryFuckYou);
-						fuckassBlastMemoryFuckYou.scale.set(0.45,0.45);
-						fuckassBlastMemoryFuckYou.updateHitbox();
-						fuckassBlastMemoryFuckYou.alpha = 0.7;
-						if (g_ % 2 == 0)fuckassBlastMemoryFuckYou.x += 840;
-						else fuckassBlastMemoryFuckYou.x -= 180;
-						fuckassBlastMemoryFuckYou.y -= 140;
-						FlxTween.tween(fuckassBlastMemoryFuckYou, {alpha: 0}, 4, {ease:FlxEase.sineInOut, onComplete: function(_:FlxTween){
-							fuckassBlastMemoryFuckYou.destroy();
-							remove(fuckassBlastMemoryFuckYou);
+						var memory:FlxSprite = new FlxSprite(0,200).loadGraphic(Paths.image(PlayState.pathway + value2));
+						memory.cameras = [camHUD];
+						add(memory);
+						memory.scale.set(0.45,0.45);
+						memory.updateHitbox();
+						memory.alpha = 0.7;
+						if (g_ % 2 == 0) memory.x += 840;
+						else memory.x -= 180;
+						memory.y -= 140;
+						FlxTween.tween(memory, {alpha: 0}, 4, {ease:FlxEase.sineInOut, onComplete: function(_:FlxTween){
+							remove(memory);
+							memory.destroy();
 						}});
 					case 62:
-						if (game.camVideo.visible)
-							game.camVideo.visible = false;
-						else
-							game.camVideo.visible = true;
+						game.camVideo.visible = !game.camVideo.visible;
 					case 63:
-						var fuckassBlastMemoryFuckYou:FlxSprite = new FlxSprite(200,200).loadGraphic(Paths.image(PlayState.pathway + "AHHH_FUCK_YOU_MINNIE"));
-						add(fuckassBlastMemoryFuckYou);
-						fuckassBlastMemoryFuckYou.alpha = 0.001;
-						fuckassBlastMemoryFuckYou.scale.set(0.45,0.45);
-						fuckassBlastMemoryFuckYou.updateHitbox();
-						fuckassBlastMemoryFuckYou.y -= 140;
-						FlxTween.tween(fuckassBlastMemoryFuckYou, {alpha: 1}, 4, {ease:FlxEase.sineInOut, onComplete: function(_:FlxTween){
-							FlxTween.tween(fuckassBlastMemoryFuckYou, {alpha:0}, 2, {ease:FlxEase.sineInOut, onComplete: function(__:FlxTween){
-								fuckassBlastMemoryFuckYou.destroy();
-								remove(fuckassBlastMemoryFuckYou);
+						var minnie:FlxSprite = new FlxSprite(200,200).loadGraphic(Paths.image(PlayState.pathway + "AHHH_FUCK_YOU_MINNIE"));
+						add(minnie);
+						minnie.alpha = 0;
+						minnie.scale.set(0.45,0.45);
+						minnie.updateHitbox();
+						minnie.y -= 140;
+						FlxTween.tween(minnie, {alpha: 1}, 4, {ease:FlxEase.sineInOut, onComplete: function(_:FlxTween){
+							FlxTween.tween(minnie, {alpha:0}, 2, {ease:FlxEase.sineInOut, onComplete: function(__:FlxTween){
+								remove(minnie);
+								minnie.destroy();
 							}});
 						}}); 
 				}
@@ -1372,33 +1377,38 @@ class AbandonedStreet extends BaseStage
 		}
 		tumbleWeed.velocity.set(velocityX, 0);
 		tumbleGrp.add(tumbleWeed);
-		FlxTween.tween(tumbleWeed, {angle: -360}, loopTime[0], {type: LOOPING});
-		FlxTween.tween(tumbleWeed, {y: bounceVal}, loopTime[1], {ease: FlxEase.sineInOut, type: PINGPONG});
+		var weed:FlxSprite = tumbleWeed;
+		FlxTween.tween(weed, {angle: -360}, loopTime[0], {type: LOOPING});
+		FlxTween.tween(weed, {y: bounceVal}, loopTime[1], {ease: FlxEase.sineInOut, type: PINGPONG});
 		new FlxTimer().start(loopTime[2], function(tmr:FlxTimer)
 		{
-			tumbleWeed.kill();
-			tumbleWeed = null;
+			FlxTween.cancelTweensOf(weed);
+			tumbleGrp.remove(weed, true);
+			weed.destroy();
+			if (tumbleWeed == weed) tumbleWeed = null;
 		});
 	}
 
 	function lightningStrike()
 	{
+		if (lightning == null) return;
 		lightning.alpha = 1;
 		if (FlxG.random.bool(50))
 			lightning.animation.play('boom');
 		else
 			lightning.animation.play('boom2');
-		new FlxTimer().start(1.5, function(tmr:FlxTimer) {lightning.alpha = 0.001;});
+		new FlxTimer().start(1.5, function(tmr:FlxTimer) {lightning.alpha = 0;});
 	}
 
 	function lightningStrikeFore()
 	{
+		if (lightningFore == null) return;
 		lightningFore.alpha = 1;
 		if (FlxG.random.bool(50))
 			lightningFore.animation.play('boom');
 		else
 			lightningFore.animation.play('boom2');
-		new FlxTimer().start(1.5, function(tmr:FlxTimer) {lightningFore.alpha = 0.001;});
+		new FlxTimer().start(1.5, function(tmr:FlxTimer) {lightningFore.alpha = 0;});
 	}
 
 	function isoIntro()
@@ -1427,14 +1437,14 @@ class AbandonedStreet extends BaseStage
 
 		skipSceneTxt = new FlxText(0, 25, 1280, "Spam SPACE to skip this cutscene.");
 		skipSceneTxt.setFormat(Paths.font("MagicOwlFont.otf"), 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
-		skipSceneTxt.alpha = 0.0001;
+		skipSceneTxt.alpha = 0;
 		skipSceneTxt.cameras = [game.camOther];
 		add(skipSceneTxt);
 
 		skipDial = new FlxPieDial(0, 0, 45, FlxColor.WHITE, 10, CIRCLE, true, 30);
 		skipDial.screenCenter();
 		skipDial.amount = 0.0;
-		skipDial.alpha = 0.0001;
+		skipDial.alpha = 0;
 		skipDial.cameras = [game.camOther];
 		add(skipDial);
 	}
@@ -1467,14 +1477,14 @@ class AbandonedStreet extends BaseStage
 
 		skipSceneTxt = new FlxText(0, 25, 1280, "Spam SPACE to skip this cutscene.");
 		skipSceneTxt.setFormat(Paths.font("MagicOwlFont.otf"), 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
-		skipSceneTxt.alpha = 0.0001;
+		skipSceneTxt.alpha = 0;
 		skipSceneTxt.cameras = [game.camOther];
 		add(skipSceneTxt);
 
 		skipDial = new FlxPieDial(0, 0, 45, FlxColor.WHITE, 10, CIRCLE, true, 30);
 		skipDial.screenCenter();
 		skipDial.amount = 0.0;
-		skipDial.alpha = 0.0001;
+		skipDial.alpha = 0;
 		skipDial.cameras = [game.camOther];
 		add(skipDial);
 	}
@@ -1482,7 +1492,7 @@ class AbandonedStreet extends BaseStage
 	override function opponentNoteHit(note:Note)
 	{
 		switch (PlayState.SONG.song)
-        {  
+		{  
 			case 'Isolated':
 				if (dad.curCharacter == "avier-whistle" && !note.isSustainNote) whistleNotes(dadGroup);
 			case 'Lunacy' | 'Delusional':
@@ -1494,7 +1504,7 @@ class AbandonedStreet extends BaseStage
 		}
 
 		// forces the 3rd character in the background in Delusional to work
-		if(mickeySpirit != null && PlayState.SONG.song == "Delusional")
+		if(mickeySpirit != null && mickeySpirit.alpha > 0 && PlayState.SONG.song == "Delusional")
 		{
 			mickeySpirit.playAnim(game.singAnimations[Std.int(Math.abs(Math.min(game.singAnimations.length-1, note.noteData)))], true);
 			mickeySpirit.holdTimer = 0;
@@ -1510,15 +1520,17 @@ class AbandonedStreet extends BaseStage
 		particleNote.setColorTransform(-1, -1, -1, 1, 128, 128, 128, 0);
 		particleNote.x = targetGroup.x - 175;
 		particleNote.y = targetGroup.y + 375;
-		particleNote.alpha = 0.0001;
+		particleNote.alpha = 0;
 		particleNote.velocity.x -= targetGroup.y - 475;
 		FlxTween.tween(particleNote, {alpha: 1}, .5, {ease: FlxEase.sineInOut});
 		
 		FlxTween.tween(particleNote, {y: particleNote.y - 70}, FlxG.random.float(0.5, 2), {ease: FlxEase.sineInOut, type: 4});
 
-		FlxTween.tween(particleNote, {alpha: 0.0001}, 1, {ease: FlxEase.sineInOut, startDelay: 0.75,
+		FlxTween.tween(particleNote, {alpha: 0}, 1, {ease: FlxEase.sineInOut, startDelay: 0.75,
 			onComplete: function(tween:FlxTween)
 			{
+				FlxTween.cancelTweensOf(particleNote);
+				remove(particleNote);
 				particleNote.destroy();
 			}
 		});
