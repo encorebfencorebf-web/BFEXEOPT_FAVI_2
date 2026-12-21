@@ -188,6 +188,7 @@ class TouchPad extends MobileInputManager implements IMobileControls
 
 		button.bounds.makeGraphic(Std.int(button.width - 50), Std.int(button.height - 50), FlxColor.TRANSPARENT);
 		button.centerBounds();
+		button.bounds.scrollFactor.set(); // hitbox tidak ikut scroll kamera
 
 		button.immovable = true;
 		button.solid = button.moves = false;
