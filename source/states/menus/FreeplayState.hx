@@ -127,7 +127,7 @@ class FreeplayState extends MusicBeatState
 				}
 		}
 
-        camGame = new FlxCamera();
+		camGame = new FlxCamera();
 		camHUD = new FlxCamera();
 
 		camHUD.bgColor.alpha = 0;
@@ -140,13 +140,13 @@ class FreeplayState extends MusicBeatState
 		createMenuBG();
 		createUIComponents();
 
-        curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
+		curDifficulty = Math.round(Math.max(0, Difficulty.defaultList.indexOf(lastDifficultyName)));
 
 		player = new MusicPlayer(this);
 		player.cameras = [camHUD];
 		add(player);
 
-        if(!ClientPrefs.data.lowQuality)
+		if(!ClientPrefs.data.lowQuality)
 		{
 			var scratchStuff:FlxSprite = new FlxSprite();
 			scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
@@ -182,7 +182,7 @@ class FreeplayState extends MusicBeatState
 			grain.cameras = [camHUD];
 		}
 
-        if (!songInstPlaying) 
+		if (!songInstPlaying) 
 			Conductor.bpm = 98;
 
 		confirmSound = new FlxSound();
@@ -190,12 +190,12 @@ class FreeplayState extends MusicBeatState
 
 		super.create();
 
-        persistentUpdate = true;
+		persistentUpdate = true;
 		PlayState.isStoryMode = false;
 		
 		changeSelection();
 		#if mobile
-		addTouchPad("LEFT_FULL", "A");
+		addTouchPad("LEFT_FULL", "A_B_C_X_Y_Z");
 		#end
 	}
 
@@ -204,7 +204,7 @@ class FreeplayState extends MusicBeatState
 		if (FlxG.sound.music.volume < 0.7)
 			FlxG.sound.music.volume += 0.5 * FlxG.elapsed;
 
-        Conductor.songPosition = FlxG.sound.music.time;
+		Conductor.songPosition = FlxG.sound.music.time;
 
 		if (freeplayMenuList != 2)
 			for (icon in iconArray) icon.scale.set(FlxMath.lerp(0.8, icon.scale.x, CoolUtil.boundTo(1 - (elapsed * 9.6), 0, 1)), FlxMath.lerp(0.8, icon.scale.y, CoolUtil.boundTo(1 - (elapsed * 9.6), 0, 1)));
@@ -214,15 +214,20 @@ class FreeplayState extends MusicBeatState
 		if (disc != null && songInstPlaying) 
 			disc.angle += Conductor.crochet / 1000 * 2;
 
-		if (FlxG.keys.justPressed.B && !selectedSomethin)
+		var touchBot:Bool = false;
+		#if mobile
+		touchBot = touchPad != null && touchPad.buttonY.justPressed;
+		#end
+
+		if ((FlxG.keys.justPressed.B || touchBot) && !selectedSomethin)
 			changeBotPlay();
 
-        super.update(elapsed);
+		super.update(elapsed);
 
-        if(songs[curSelected].songName == "Don't Cross!")
+		if(songs[curSelected].songName == "Don't Cross!")
 			iconArray[3].shake(4, 30, 0.1);
 
-        lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 24)));
+		lerpScore = Math.floor(FlxMath.lerp(intendedScore, lerpScore, Math.exp(-elapsed * 24)));
 		lerpRating = FlxMath.lerp(intendedRating, lerpRating, Math.exp(-elapsed * 12));
 
 		if (Math.abs(lerpScore - intendedScore) <= 10)
@@ -239,7 +244,7 @@ class FreeplayState extends MusicBeatState
 			ratingSplit[1] += '0';
 		}
 
-        if (!player.playingMusic)
+		if (!player.playingMusic)
 		{
 			if (freeplayMenuList == 2)
 				scoreText.text = 'PERSONAL BEST: ' + lerpScore + ' (' + ratingSplit.join('.') + '%)';
@@ -253,6 +258,16 @@ class FreeplayState extends MusicBeatState
 		var accepted = controls.ACCEPT;
 		var space = FlxG.keys.justPressed.SPACE;
 		var ctrl = FlxG.keys.justPressed.CONTROL;
+		var reset = controls.RESET;
+
+		#if mobile
+		if (touchPad != null)
+		{
+			if (touchPad.buttonX.justPressed) space = true;
+			if (touchPad.buttonC.justPressed) ctrl = true;
+			if (touchPad.buttonZ.justPressed) reset = true;
+		}
+		#end
 
 		var shiftMult:Int = 1;
 		if(FlxG.keys.pressed.SHIFT) shiftMult = 3;
@@ -476,7 +491,7 @@ class FreeplayState extends MusicBeatState
 				}
 				FlxG.sound.music.volume = 0;
 			}
-			else if(controls.RESET && !player.playingMusic)
+			else if(reset && !player.playingMusic)
 			{
 				persistentUpdate = false;
 				openSubState(new ResetScoreSubState(songs[curSelected].songName, curDifficulty, songs[curSelected].songCharacter));
@@ -485,7 +500,7 @@ class FreeplayState extends MusicBeatState
 		}
 	}
 
-    override function beatHit() {
+	override function beatHit() {
 		super.beatHit();
 
 		if (curBeat % 2 == 0 && freeplayMenuList != 2)
@@ -496,7 +511,7 @@ class FreeplayState extends MusicBeatState
 		}
 	}
 
-    function createMenuBG()
+	function createMenuBG()
 	{
 		if (freeplayMenuList != 2)
 		{
@@ -584,6 +599,9 @@ class FreeplayState extends MusicBeatState
 			diffText = new FlxText(scoreText.x, scoreText.y, 500, "", 24);
 			gimmickInfo = new FlxText(30, 510, 290, "Mechanics - None");
 			freeplayCtrlTxt = new FlxText(370, 510, 260, "Left & Right Keybinds - Change Song Choice\n\nESC - Exit Menu\n\nENTER - Play Song (Game)\n\nSPACE - Play Song (Music Player)", 36);
+			#if mobile
+			freeplayCtrlTxt.text = "Left & Right - Change Song\n\nB - Exit Menu\n\nA - Play Song (Game)\n\nX - Play Song (Music Player)\n\nY - Botplay";
+			#end
 			final boxBot = new FlxSprite().loadGraphic(Paths.image('$path/botplayBtn/botplayUI'));
 			offandon = new FlxSprite().loadGraphic(Paths.image('$path/botplayBtn/off'));
 
@@ -612,6 +630,9 @@ class FreeplayState extends MusicBeatState
 
 			var textBG:FlxSprite = new FlxSprite(0, FlxG.height - 26).makeGraphic(FlxG.width, 26, 0xFF000000);
 			botplaytext = new FlxText(textBG.x, textBG.y + 4, FlxG.width, 'Press B to toggle Botplay. Botplay: ${ClientPrefs.data.gameplaySettings["botplay"] == true ? 'ON' : 'OFF'}', 18);
+			#if mobile
+			botplaytext.text = 'Press Y to toggle Botplay. Botplay: ${ClientPrefs.data.gameplaySettings["botplay"] == true ? 'ON' : 'OFF'}';
+			#end
 			scoreText = new FlxText(FlxG.width * 0.7, 5, 0, "", 32);
 			scoreBG = new FlxSprite(scoreText.x - 6, 0).makeGraphic(1, 66, 0xFF000000);
 			diffText = new FlxText(scoreText.x, scoreText.y + 36, 0, "", 24);
@@ -940,17 +961,14 @@ class FreeplayState extends MusicBeatState
 
 	function changeBotPlay(){
 		ClientPrefs.data.gameplaySettings["botplay"] = (ClientPrefs.data.gameplaySettings["botplay"] == true) ? false : true;
+		var on:Bool = ClientPrefs.data.gameplaySettings["botplay"] == true;
 		if (freeplayMenuList != 2)
-			if (ClientPrefs.data.gameplaySettings["botplay"] == true)
-				offandon.loadGraphic(Paths.image('$path/botplayBtn/on'));
-			else
-				offandon.loadGraphic(Paths.image('$path/botplayBtn/off'));
+			offandon.loadGraphic(Paths.image('$path/botplayBtn/' + (on ? 'on' : 'off')));
 		else
-			if (ClientPrefs.data.gameplaySettings["botplay"] == true)
-				botplaytext.text = 'Press B to toggle Botplay. Botplay: ON';
-			else
-				botplaytext.text = 'Press B to toggle Botplay. Botplay: OFF';
-		return;
+		{
+			var key:String = #if mobile 'Y' #else 'B' #end;
+			botplaytext.text = 'Press $key to toggle Botplay. Botplay: ' + (on ? 'ON' : 'OFF');
+		}
 	}
 
 	function spawnMusicalNote()
