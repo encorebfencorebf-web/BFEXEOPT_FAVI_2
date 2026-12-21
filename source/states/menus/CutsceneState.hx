@@ -125,13 +125,61 @@ class CutsceneState extends MusicBeatState
 
         FlxG.mouse.load(Paths.image('favi/ui/Cursor').bitmap);
 		FlxG.mouse.visible = true;
+
+        // tombol sentuh (dipasang paling akhir supaya kameranya di atas semua kamera lain)
+        #if mobile
+        addTouchPad("LEFT_RIGHT", "A_B_X");
+        updatePadMode();
+        #end
+    }
+
+    // galeri: kiri/kanan = pilih, A = putar, B = kembali
+    // video : B = lewati / berhenti, X = jeda
+    function updatePadMode()
+    {
+        #if mobile
+        if (touchPad == null) return;
+        var gallery:Bool = canUseControls;
+        touchPad.buttonLeft.visible = gallery;
+        touchPad.buttonRight.visible = gallery;
+        touchPad.buttonA.visible = gallery;
+        touchPad.buttonX.visible = !gallery;
+        #end
+    }
+
+    function stopVideo()
+    {
+        vidToPlay.pause();
+        vidToPlay.visible = false;
+        canUseControls = true;
+        remove(pauseIcon);
+        updatePadMode();
+        FlxG.sound.play(Paths.sound('cancelMenu'));
+        FlxG.sound.music.fadeIn(0.5, 0, 0.8);
+        FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
     }
 
     override function update(elapsed:Float)
     {
+        var back:Bool = controls.BACK;
+        var play:Bool = false;
+        var pause:Bool = FlxG.keys.justPressed.SPACE;
+        var move:Int = 0;
+
+        #if mobile
+        if (touchPad != null)
+        {
+            if (touchPad.buttonB.justPressed) back = true;
+            if (touchPad.buttonA.justPressed) play = true;
+            if (touchPad.buttonX.justPressed) pause = true;
+            if (touchPad.buttonLeft.justPressed) move = -1;
+            if (touchPad.buttonRight.justPressed) move = 1;
+        }
+        #end
+
         if (canUseControls)
         {
-            if (controls.BACK)
+            if (back)
             {
                 FlxG.sound.play(Paths.sound("cancelMenu"));
                 if (FlxG.random.bool(8) && GameData.episode1FPLock == "unlocked")
@@ -141,37 +189,36 @@ class CutsceneState extends MusicBeatState
                 }
                 else
                     MusicBeatState.switchState(new MainMenuState());
+                canUseControls = false;
             }
-            
-            if (FlxG.mouse.justMoved)
-                for (i in 0...cutsceneButtons.length)
-                {
-                    if (FlxG.mouse.overlaps(cutsceneButtons.members[i]) || (FlxG.mouse.overlaps(cutsceneButtons.members[curSelected]) && cutsceneButtons.members[curSelected].alpha == 0.45))
-                        changeSelection(i);
-                    else if (!FlxG.mouse.overlaps(cutsceneButtons.members[i]))
-                    {
-                        cutsceneButtons.members[i].setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
-                        cutsceneButtons.members[i].alpha = 0.45;
-                    }
-                }
-            if (FlxG.mouse.overlaps(cutsceneButtons.members[curSelected]) && FlxG.mouse.justPressed)
-                playVideo(cutsceneOptions[curSelected]);
-        }
-
-        if (!canUseControls) //For when you are playing a video
-        {
-            if (controls.BACK)
+            else
             {
-                vidToPlay.pause();
-                vidToPlay.visible = false;
-                canUseControls = true;
-                remove(pauseIcon);
-                FlxG.sound.play(Paths.sound('cancelMenu'));
-                FlxG.sound.music.fadeIn(0.5, 0, 0.8);
-                FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
+                if (move != 0)
+                    changeSelection(curSelected + move);
+
+                if (play)
+                    playVideo(cutsceneOptions[curSelected]);
+                
+                if (FlxG.mouse.justMoved)
+                    for (i in 0...cutsceneButtons.length)
+                    {
+                        if (FlxG.mouse.overlaps(cutsceneButtons.members[i]) || (FlxG.mouse.overlaps(cutsceneButtons.members[curSelected]) && cutsceneButtons.members[curSelected].alpha == 0.45))
+                            changeSelection(i);
+                        else if (!FlxG.mouse.overlaps(cutsceneButtons.members[i]))
+                        {
+                            cutsceneButtons.members[i].setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
+                            cutsceneButtons.members[i].alpha = 0.45;
+                        }
+                    }
+                if (canUseControls && FlxG.mouse.overlaps(cutsceneButtons.members[curSelected]) && FlxG.mouse.justPressed)
+                    playVideo(cutsceneOptions[curSelected]);
             }
-            
-            if (FlxG.keys.justPressed.SPACE)
+        }
+        else if (vidToPlay != null && vidToPlay.visible) //For when you are playing a video
+        {
+            if (back)
+                stopVideo();
+            else if (pause)
             {
                 pauseIcon.visible = !pauseIcon.visible;
                 if (pauseIcon.visible)
@@ -214,11 +261,12 @@ class CutsceneState extends MusicBeatState
 
     function playVideo(vidName:String)
     {
+        if (!canUseControls) return;
+        canUseControls = false; // cegah ditekan dua kali saat fade berjalan
+
         FlxG.camera.fade(FlxColor.BLACK, 0.5, false);
         FlxG.sound.music.fadeOut(0.5, 0, function(twn:FlxTween)
         {
-            canUseControls = false;
-            
             vidToPlay = makeVideo(vidToPlay, vidName);
             add(vidToPlay);
 
@@ -230,6 +278,7 @@ class CutsceneState extends MusicBeatState
 
             pauseIcon.visible = false;
             add(pauseIcon);
+            updatePadMode();
         });
     }
 
@@ -245,6 +294,7 @@ class CutsceneState extends MusicBeatState
 				videoObject.visible = false;
                 canUseControls = true;
                 remove(pauseIcon);
+                updatePadMode();
                 FlxG.sound.music.fadeIn(0.5, 0, 0.8);
                 FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
 			});
