@@ -11,6 +11,20 @@ class FlxShader extends OriginalFlxShader
 	public var custom:Bool = false;
 	public var save:Bool = true;
 
+	/**
+	 * true = FRAGMENT shader pakai 'precision mediump float' (fp16, lebih cepat di GPU HP).
+	 * Vertex shader tetap highp supaya posisi quad tidak goyang.
+	 * Default MATI. mediump bisa menggeser koordinat UV ~1 piksel di shader yang tidak memakai highp.
+	 * Aktifkan hanya setelah dites di HP.
+	 */
+	public static var forceMediump:Bool = false;
+
+	function fragPrefix(p:String):String
+	{
+		return (forceMediump && precisionHint == FULL) ? p.replace("precision highp float;", "precision mediump float;") : p;
+	}
+
+
 	public override function new(?save:Bool)
 	{
 		if (save != null)
@@ -76,10 +90,10 @@ class FlxShader extends OriginalFlxShader
 				.replace("varying", "out")
 				.replace("texture2D", "texture")
 				.replace("gl_FragColor", "output_FragColor");
-		var fragment = prefix + glFragmentSource.replace("varying", "in").replace("texture2D", "texture").replace("gl_FragColor", "output_FragColor");
+		var fragment = fragPrefix(prefix) + glFragmentSource.replace("varying", "in").replace("texture2D", "texture").replace("gl_FragColor", "output_FragColor");
 		#else
 		var vertex = prefix + glVertexSource;
-		var fragment = prefix + glFragmentSource;
+		var fragment = fragPrefix(prefix) + glFragmentSource;
 		#end
 
 		var id = vertex + fragment;
