@@ -35,7 +35,9 @@ class MusicBeatSubstate extends FlxSubState
 
 	public function addTouchPad(DPad:String, Action:String)
 	{
+		removeTouchPad();
 		touchPad = new TouchPad(DPad, Action);
+		addTouchPadCamera();
 		add(touchPad);
 	}
 
@@ -47,10 +49,12 @@ class MusicBeatSubstate extends FlxSubState
 			touchPad = FlxDestroyUtil.destroy(touchPad);
 		}
 
-		if(touchPadCam != null)
+		if (touchPadCam != null)
 		{
-			FlxG.cameras.remove(touchPadCam);
-			touchPadCam = FlxDestroyUtil.destroy(touchPadCam);
+			// kalau sudah tidak ada di list, berarti sudah dihancurkan oleh cameras.reset()
+			if (FlxG.cameras.list.contains(touchPadCam))
+				FlxG.cameras.remove(touchPadCam);
+			touchPadCam = null;
 		}
 	}
 
@@ -91,20 +95,24 @@ class MusicBeatSubstate extends FlxSubState
 
 		if (mobileControlsCam != null)
 		{
-			FlxG.cameras.remove(mobileControlsCam);
-			mobileControlsCam = FlxDestroyUtil.destroy(mobileControlsCam);
+			if (FlxG.cameras.list.contains(mobileControlsCam))
+				FlxG.cameras.remove(mobileControlsCam);
+			mobileControlsCam = null;
 		}
 	}
 
 	public function addTouchPadCamera(defaultDrawTarget:Bool = false):Void
 	{
-		if (touchPad != null)
+		if (touchPad == null) return;
+
+		// jangan buat kamera dobel kalau substate memanggil fungsi ini lagi
+		if (touchPadCam == null || !FlxG.cameras.list.contains(touchPadCam))
 		{
 			touchPadCam = new FlxCamera();
 			touchPadCam.bgColor.alpha = 0;
 			FlxG.cameras.add(touchPadCam, defaultDrawTarget);
-			touchPad.cameras = [touchPadCam];
 		}
+		touchPad.cameras = [touchPadCam];
 	}
 
 	override function destroy()
@@ -118,6 +126,10 @@ class MusicBeatSubstate extends FlxSubState
 
 	override function update(elapsed:Float)
 	{
+		// pasang ulang kamera tombol kalau hilang karena cameras.reset()
+		if (touchPad != null && touchPadCam != null && !FlxG.cameras.list.contains(touchPadCam))
+			addTouchPadCamera();
+
 		//everyStep();
 		if(!persistentUpdate) MusicBeatState.timePassedOnState += elapsed;
 		var oldStep:Int = curStep;
