@@ -11,6 +11,7 @@ class ResetSaveDataSubState extends MusicBeatSubstate
 	var onYes:Bool = false;
 	var yesText:FlxTextAlphabet;
 	var noText:FlxTextAlphabet;
+	var closing:Bool = false;
 
 	public function new()
 	{
@@ -60,6 +61,11 @@ class ResetSaveDataSubState extends MusicBeatSubstate
 		noText.alpha = 1;
 		add(noText);
 		updateOptions();
+
+		// tombol sentuh: kiri/kanan pilih Yes/No, A konfirmasi, B batal
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A_B");
+		#end
 	}
 
 	override function update(elapsed:Float)
@@ -76,28 +82,48 @@ class ResetSaveDataSubState extends MusicBeatSubstate
 		desc.alpha += elapsed * 1.5;
 		if(desc.alpha > 1) desc.alpha = 1;
 
-		if(controls.UI_LEFT_P || controls.UI_RIGHT_P) {
-			FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'), 1);
-			onYes = !onYes;
-			updateOptions();
-		}
-		if(controls.BACK) 
+		var left:Bool = controls.UI_LEFT_P;
+		var right:Bool = controls.UI_RIGHT_P;
+		var back:Bool = controls.BACK;
+		var accept:Bool = controls.ACCEPT;
+
+		#if mobile
+		if (touchPad != null)
 		{
-			MainMenuState.selectedSomethin = false;
-			FlxG.sound.play(Paths.sound('cancelMenu'), 1);
-			close();
-		} else if(controls.ACCEPT) {
-			FlxG.sound.play(Paths.sound('cancelMenu'), 1);
-			if(onYes) {
-				GameData.resetData();
-				TitleState.initialized = TitleState.closedState = false;
-				FlxG.sound.music.fadeOut(0.3);
-				FlxG.camera.fade(FlxColor.BLACK, 0.5, false, FlxG.resetGame, false);
+			if (touchPad.buttonLeft.justPressed) left = true;
+			if (touchPad.buttonRight.justPressed) right = true;
+			if (touchPad.buttonB.justPressed) back = true;
+			if (touchPad.buttonA.justPressed) accept = true;
+		}
+		#end
+
+		if (!closing)
+		{
+			if(left || right) {
+				FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'), 1);
+				onYes = !onYes;
+				updateOptions();
 			}
-			else {
+			if(back) 
+			{
+				closing = true;
 				MainMenuState.selectedSomethin = false;
+				FlxG.sound.play(Paths.sound('cancelMenu'), 1);
+				close();
+			} else if(accept) {
+				closing = true;
+				FlxG.sound.play(Paths.sound('cancelMenu'), 1);
+				if(onYes) {
+					GameData.resetData();
+					TitleState.initialized = TitleState.closedState = false;
+					FlxG.sound.music.fadeOut(0.3);
+					FlxG.camera.fade(FlxColor.BLACK, 0.5, false, FlxG.resetGame, false);
+				}
+				else {
+					MainMenuState.selectedSomethin = false;
+				}
+				close();
 			}
-			close();
 		}
 		
 		super.update(elapsed);
