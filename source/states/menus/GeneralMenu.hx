@@ -35,6 +35,7 @@ class GeneralMenu extends MusicBeatState {
 	var defaultShader2:FlxRuntimeShader;
 
     var spectrum:SpectrumWaveform;
+    var leaving:Bool = false;
 
     var catDescInfo:Array<Array<String>> = [
 		["Repeat the Story", "This little book contains all the songs that occurred in story mode, feel free to repeat their misery as much as you like."],
@@ -46,6 +47,7 @@ class GeneralMenu extends MusicBeatState {
     
     override function create() 
     {
+        leaving = false;
 
         camMain = new FlxCamera();
         FlxG.cameras.reset(camMain);
@@ -86,8 +88,8 @@ class GeneralMenu extends MusicBeatState {
 			greyParticles.width = 4787.45;
 			greyParticles.alpha.set(1, 1);
 			greyParticles.lifespan.set(1.9, 4.9);
-			greyParticles.loadParticles(Paths.image('Funkin_avi/category/categoryParticle'), 500, 16, true);
-			greyParticles.start(false, FlxG.random.float(.0521, .1060), 1000000);
+			greyParticles.loadParticles(Paths.image('Funkin_avi/category/categoryParticle'), #if mobile 80 #else 500 #end, 16, true);
+			greyParticles.start(false, #if mobile 0.15 #else FlxG.random.float(.0521, .1060) #end, 1000000);
             add(greyParticles);
 
             spectrum = new SpectrumWaveform(0, 630, FlxG.sound.music, FlxG.width, FlxG.height, TO_UP_FROM_DOWN, ROUNDED, 0xffff5e5e);
@@ -175,14 +177,37 @@ class GeneralMenu extends MusicBeatState {
 
 		if (!FlxG.mouse.visible)
 			FlxG.mouse.visible = true;
+
+        // tombol B untuk kembali ke main menu (di HP)
+        #if mobile
+        addTouchPad("NONE", "B");
+        #end
+    }
+
+    // true kalau jari sedang berada di tombol B, supaya tidak ikut memilih kartu di belakangnya
+    function touchOnBack():Bool
+    {
+        #if mobile
+        if (touchPad == null) return false;
+        if (touchPad.buttonB.pressed || touchPad.buttonB.justPressed || touchPad.buttonB.justReleased)
+            return true;
+        if (touchPadCam != null && FlxG.mouse.overlaps(touchPad.buttonB, touchPadCam))
+            return true;
+        #end
+        return false;
     }
 
     override function update(elapsed:Float) {
         super.update(elapsed);
 
-        if (FlxG.mouse.overlaps(itemGroup))
+        if (leaving) return;
+
+        var blocked:Bool = touchOnBack();
+
+        if (!blocked && FlxG.mouse.overlaps(itemGroup))
         {
             itemGroup.forEachAlive(function(item:FlxSprite) {
+                if (leaving) return;
                 if (curSelected != item.ID && FlxG.mouse.overlaps(item))
                 {
                     curSelected = item.ID;
@@ -194,8 +219,16 @@ class GeneralMenu extends MusicBeatState {
                 }
             });
         }
+
+        if (leaving) return;
+
+        var back:Bool = controls.BACK;
+        #if mobile
+        if (touchPad != null && touchPad.buttonB.justPressed) back = true;
+        #end
         
-		if (controls.BACK) {
+		if (back) {
+            leaving = true;
             Conductor.bpm = 50;
 			FreeplayState.songInstPlaying = false;
 			FlxG.sound.play(Paths.sound("cancelMenu"));
@@ -213,6 +246,7 @@ class GeneralMenu extends MusicBeatState {
     }
 
     function selectItem(id:Int) {
+        leaving = true;
         FlxG.mouse.visible = false;
 	    FreeplayState.freeplayMenuList = id;
 		MusicBeatState.switchState(new FreeplayState());
