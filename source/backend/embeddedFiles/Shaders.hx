@@ -638,16 +638,19 @@ void mainImage()
 
     void main()
     {
-        vec4 col1 = texture2D(bitmap, openfl_TextureCoordv.st - vec2(rOffset, 0.0));
-        vec4 col2 = texture2D(bitmap, openfl_TextureCoordv.st - vec2(gOffset, 0.0));
-        vec4 col3 = texture2D(bitmap, openfl_TextureCoordv.st - vec2(bOffset, 0.0));
-        vec4 toUse = texture2D(bitmap, openfl_TextureCoordv);
-        toUse.r = col1.r;
-        toUse.g = col2.g;
-        toUse.b = col3.b;
-        //float someshit = col4.r + col4.g + col4.b;
-
-        gl_FragColor = toUse;
+        vec2 uv = openfl_TextureCoordv.st;
+        // Optimasi HP: kalau offset < 0.25 piksel (kondisi diam, chromEffect ~0.0001),
+        // hasilnya sama dengan 1 sampel biasa, jadi 3 sampel lainnya dilewati.
+        if (abs(rOffset) + abs(gOffset) + abs(bOffset) < 0.0002)
+        {
+            gl_FragColor = texture2D(bitmap, uv);
+            return;
+        }
+        vec4 col1 = texture2D(bitmap, uv - vec2(rOffset, 0.0));
+        vec4 col2 = texture2D(bitmap, uv - vec2(gOffset, 0.0));
+        vec4 col3 = texture2D(bitmap, uv - vec2(bOffset, 0.0));
+        // sampel tengah dulu dipakai hanya untuk alpha; alpha col2 sama saat gOffset = 0
+        gl_FragColor = vec4(col1.r, col2.g, col3.b, col2.a);
     }
     ";
 
@@ -1086,8 +1089,8 @@ void mainImage()
 	    uv = (uv-.5)*2.;
 	    uv *= zoom;
 	    
-	    uv.x *= 1. + pow(abs(uv.y/2.),3.);
-	    uv.y *= 1. + pow(abs(uv.x/2.),3.);
+	    uv.x *= 1. + (abs(uv.y*uv.y*uv.y)*.125);
+	    uv.y *= 1. + (abs(uv.x*uv.x*uv.x)*.125);
 	    uv = (uv + 1.)*.5;
 	    
 	    vec4 tex = vec4( 
@@ -1100,8 +1103,66 @@ void mainImage()
 	    tex *= smoothstep(uv.x,uv.x+0.01,1.)*smoothstep(uv.y,uv.y+0.01,1.)*smoothstep(-0.01,0.,uv.x)*smoothstep(-0.01,0.,uv.y);
 	    
 	    float avg = (tex.r+tex.g+tex.b)/3.;
-	    gl_FragColor = tex + pow(avg,3.);
+	    gl_FragColor = tex + (avg*avg*avg);
 	}
+    ";
+
+    /*
+    * monitorFilter + aberrationDefault digabung jadi SATU pass (khusus HP, dipakai lewat lightFilters).
+    * Kondisi diam (offset ~0) hasilnya identik dengan monitorFilter. Saat chromEffect aktif,
+    * geser R/B dihitung sebelum warp, hasilnya sangat mirip dua pass aslinya.
+    * Koordinat UV dipaksa highp supaya aman walau FlxShader.forceMediump aktif.
+    * @param rOffset sama seperti aberrationDefault
+    * @param bOffset sama seperti aberrationDefault
+    */
+    var monitorAberration =
+    "
+    #pragma header
+
+    uniform float rOffset;
+    uniform float bOffset;
+
+    highp vec2 warp(highp vec2 p)
+    {
+        highp vec2 uv = (p - .5) * 2.;
+        uv.x *= 1. + (abs(uv.y*uv.y*uv.y)*.125);
+        uv.y *= 1. + (abs(uv.x*uv.x*uv.x)*.125);
+        return (uv + 1.) * .5;
+    }
+
+    float edgeMask(highp vec2 uv)
+    {
+        return smoothstep(uv.x, uv.x+0.01, 1.) * smoothstep(uv.y, uv.y+0.01, 1.)
+             * smoothstep(-0.01, 0., uv.x) * smoothstep(-0.01, 0., uv.y);
+    }
+
+    void main()
+    {
+        highp vec2 p = openfl_TextureCoordv;
+        highp vec2 uvg = warp(p);
+        highp vec2 uvr = uvg;
+        highp vec2 uvb = uvg;
+        float mg = edgeMask(uvg);
+        float mr = mg;
+        float mb = mg;
+        if (abs(rOffset) + abs(bOffset) > 0.0002)
+        {
+            uvr = warp(p - vec2(rOffset, 0.));
+            uvb = warp(p - vec2(bOffset, 0.));
+            mr = edgeMask(uvr);
+            mb = edgeMask(uvb);
+        }
+
+        vec4 tex = vec4(
+            texture2D(bitmap, uvr+.001).r * mr,
+            texture2D(bitmap, uvg).g * mg,
+            texture2D(bitmap, uvb-.001).b * mb,
+            mg
+        );
+
+        float avg = (tex.r+tex.g+tex.b)/3.;
+        gl_FragColor = tex + (avg*avg*avg);
+    }
     ";
 
     /*
