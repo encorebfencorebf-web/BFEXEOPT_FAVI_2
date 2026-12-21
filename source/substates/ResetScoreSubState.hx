@@ -9,6 +9,7 @@ class ResetScoreSubState extends MusicBeatSubstate
 	var onYes:Bool = false;
 	var yesText:FlxTextAlphabet;
 	var noText:FlxTextAlphabet;
+	var closing:Bool = false;
 
 	var song:String;
 	var difficulty:Int;
@@ -86,6 +87,19 @@ class ResetScoreSubState extends MusicBeatSubstate
 		noText.x += 200;
 		add(noText);
 		updateOptions();
+
+		// tombol sentuh: kiri/kanan pilih Yes/No, A konfirmasi, B batal
+		// dipasang terakhir supaya kameranya berada di atas optionsCam
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A_B");
+		#end
+	}
+
+	function closeMenu()
+	{
+		closing = true;
+		FlxG.cameras.remove(optionsCam);
+		close();
 	}
 
 	override function update(elapsed:Float)
@@ -99,26 +113,42 @@ class ResetScoreSubState extends MusicBeatSubstate
 		}
 		if(week == -1) icon.alpha += elapsed * 2.5;
 
-		if(controls.UI_LEFT_P || controls.UI_RIGHT_P) {
-			FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'), 1);
-			onYes = !onYes;
-			updateOptions();
+		var left:Bool = controls.UI_LEFT_P;
+		var right:Bool = controls.UI_RIGHT_P;
+		var back:Bool = controls.BACK;
+		var accept:Bool = controls.ACCEPT;
+
+		#if mobile
+		if (touchPad != null)
+		{
+			if (touchPad.buttonLeft.justPressed) left = true;
+			if (touchPad.buttonRight.justPressed) right = true;
+			if (touchPad.buttonB.justPressed) back = true;
+			if (touchPad.buttonA.justPressed) accept = true;
 		}
-		if(controls.BACK) {
-			FlxG.sound.play(Paths.sound('cancelMenu'), 1);
-			FlxG.cameras.remove(optionsCam);
-			close();
-		} else if(controls.ACCEPT) {
-			if(onYes) {
-				if(week == -1) {
-					Highscore.resetSong(song, difficulty);
-				} else {
-					Highscore.resetWeek(WeekData.weeksList[week], difficulty);
-				}
+		#end
+
+		if (!closing)
+		{
+			if(left || right) {
+				FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'), 1);
+				onYes = !onYes;
+				updateOptions();
 			}
-			FlxG.sound.play(Paths.sound('cancelMenu'), 1);
-			FlxG.cameras.remove(optionsCam);
-			close();
+			if(back) {
+				FlxG.sound.play(Paths.sound('cancelMenu'), 1);
+				closeMenu();
+			} else if(accept) {
+				if(onYes) {
+					if(week == -1) {
+						Highscore.resetSong(song, difficulty);
+					} else {
+						Highscore.resetWeek(WeekData.weeksList[week], difficulty);
+					}
+				}
+				FlxG.sound.play(Paths.sound('cancelMenu'), 1);
+				closeMenu();
+			}
 		}
 		super.update(elapsed);
 	}
