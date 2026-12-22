@@ -45,6 +45,12 @@ class FreeplayState extends MusicBeatState
 	var missingTextBG:FlxSprite;
 	var missingText:FlxText;
 
+	// mode ringan untuk HP
+	var lite:Bool = #if mobile true #else false #end;
+	var specTick:Int = 0;
+	var albumLoaded:Array<Bool> = [];
+	var activeNotes:Int = 0;
+
 	public static var freeplayMenuList = 0;
 	public static var curSelected:Int = 0;
 	public static var vocals:FlxSound = null;
@@ -148,15 +154,19 @@ class FreeplayState extends MusicBeatState
 
 		if(!ClientPrefs.data.lowQuality)
 		{
-			var scratchStuff:FlxSprite = new FlxSprite();
-			scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
-			scratchStuff.scale.set(2.5, 2.5); // [resize_states]
-			scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
-			scratchStuff.animation.play('idle');
-			scratchStuff.screenCenter();
-			scratchStuff.scale.x = 1.1;
-			scratchStuff.scale.y = 1.1;
-			add(scratchStuff);
+			var scratchStuff:FlxSprite = null;
+			if (!lite) // lapisan goresan layar penuh dilewati di HP
+			{
+				scratchStuff = new FlxSprite();
+				scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
+				scratchStuff.scale.set(2.5, 2.5); // [resize_states]
+				scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
+				scratchStuff.animation.play('idle');
+				scratchStuff.screenCenter();
+				scratchStuff.scale.x = 1.1;
+				scratchStuff.scale.y = 1.1;
+				add(scratchStuff);
+			}
 	
 			var grain:FlxSprite = new FlxSprite();
 			grain.frames = Paths.getSparrowAtlas('Funkin_avi/filters/Grainshit');
@@ -178,7 +188,7 @@ class FreeplayState extends MusicBeatState
 				gradient.cameras = [camHUD];
 			}
 	
-			scratchStuff.cameras = [camHUD];
+			if (scratchStuff != null) scratchStuff.cameras = [camHUD];
 			grain.cameras = [camHUD];
 		}
 
@@ -213,6 +223,10 @@ class FreeplayState extends MusicBeatState
 
 		if (disc != null && songInstPlaying) 
 			disc.angle += Conductor.crochet / 1000 * 2;
+
+		// HP: spektrum dihitung ulang setiap 2 frame saja
+		if (spectrum != null && lite)
+			spectrum.active = (++specTick % 2 == 0);
 
 		var touchBot:Bool = false;
 		#if mobile
@@ -503,7 +517,7 @@ class FreeplayState extends MusicBeatState
 	override function beatHit() {
 		super.beatHit();
 
-		if (curBeat % 2 == 0 && freeplayMenuList != 2)
+		if (curBeat % (lite ? 4 : 2) == 0 && freeplayMenuList != 2)
 		{
 			spawnMusicalNote();
 			if (songInstPlaying)
@@ -528,8 +542,8 @@ class FreeplayState extends MusicBeatState
 				spectrum = new SpectrumWaveform(0, 370, FlxG.sound.music, 700, FlxG.height, TO_UP_FROM_DOWN, ROUNDED, FlxColor.WHITE);
 				spectrum.design = ROUNDED;
 				spectrum.roundValue = 30;
-				spectrum.barWidth = 6;
-				spectrum.barSpacing = 9;
+				spectrum.barWidth = lite ? 10 : 6;
+				spectrum.barSpacing = lite ? 15 : 9;
 				add(spectrum);
 			}
 
@@ -663,10 +677,7 @@ class FreeplayState extends MusicBeatState
 			{
 				songText = new FlxText(0, 0, 570, songs[i].songName);
 				album = new FlxSprite(-130, -160);
-				if (songs[i].songCharacter != "mysteryfp")
-					album.loadGraphic(Paths.imageAlbum((freeplayMenuList == 3 ? (songs[i].songName == "Alone" ? "volume1Album" : "volume2Album") : CoolUtil.spaceToDash(songs[i].songName.toLowerCase()))));
-				else
-					album.loadGraphic(Paths.imageAlbum("unknown-song"));
+				albumLoaded.push(false); // gambar album baru dimuat saat lagunya dipilih
 
 				songText.setFormat(Paths.font("newFreeplayFont.ttf"), 50, FlxColor.WHITE, CENTER);
 				songText.setBorderStyle(OUTLINE, FlxColor.BLACK, 5);
@@ -736,6 +747,20 @@ class FreeplayState extends MusicBeatState
 		missingText.visible = false;
 		missingText.cameras = [camHUD];
 		add(missingText);
+	}
+
+	function albumKeyFor(i:Int):String
+	{
+		if (songs[i].songCharacter != "mysteryfp")
+			return (freeplayMenuList == 3 ? (songs[i].songName == "Alone" ? "volume1Album" : "volume2Album") : CoolUtil.spaceToDash(songs[i].songName.toLowerCase()));
+		return "unknown-song";
+	}
+
+	function loadAlbum(i:Int)
+	{
+		if (albumHolder == null || i < 0 || i >= albumLoaded.length || albumLoaded[i]) return;
+		albumHolder.members[i].loadGraphic(Paths.imageAlbum(albumKeyFor(i)));
+		albumLoaded[i] = true;
 	}
 
 	function changeDiff(change:Int = 0)
@@ -877,6 +902,7 @@ class FreeplayState extends MusicBeatState
 			for (a in albumHolder.members)
 				a.visible = false;
 
+			loadAlbum(curSelected);
 			albumHolder.members[curSelected].visible = true;
 			songDisplay[curSelected].alpha = 1;
 			gimmickInfo.text = "Mechanics - " + songs[curSelected].mechanic;
@@ -973,6 +999,8 @@ class FreeplayState extends MusicBeatState
 
 	function spawnMusicalNote()
 	{
+		if (lite && activeNotes >= 3) return;
+		activeNotes++;
 		final musicNote = new FlxSprite(800, 130, Paths.image('favi/ui/bdaynotes/note_${FlxG.random.int(1, 3)}', 'shared'));
 		musicNote.scale.set(.65, .65);
 		musicNote.updateHitbox();
@@ -992,6 +1020,7 @@ class FreeplayState extends MusicBeatState
 		FlxTween.tween(musicNote, {alpha: 0}, randomTimer, {ease: FlxEase.sineInOut, startDelay: 1.5, onComplete: tweeeeeee -> {
 			remove(musicNote);
 			musicNote.destroy();
+			activeNotes--;
 		}});
 	}
 
