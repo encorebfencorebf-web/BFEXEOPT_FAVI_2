@@ -37,6 +37,11 @@ class GeneralMenu extends MusicBeatState {
     var spectrum:SpectrumWaveform;
     var leaving:Bool = false;
 
+    // mode ringan untuk HP
+    var lite:Bool = #if mobile true #else false #end;
+    var specTick:Int = 0;
+    var shownSelected:Int = -1;
+
     var catDescInfo:Array<Array<String>> = [
 		["Repeat the Story", "This little book contains all the songs that occurred in story mode, feel free to repeat their misery as much as you like."],
 		["Unfamiliar Lands", "Everett & Lilith have had adventures of their own before the main story's events occurred, enter the portals that may lead to meeting some new faces."],
@@ -94,8 +99,8 @@ class GeneralMenu extends MusicBeatState {
 
             spectrum = new SpectrumWaveform(0, 630, FlxG.sound.music, FlxG.width, FlxG.height, TO_UP_FROM_DOWN, ROUNDED, 0xffff5e5e);
             spectrum.design = ROUNDED;
-            spectrum.barWidth = 12;
-            spectrum.barSpacing = 16;
+            spectrum.barWidth = lite ? 20 : 12;
+            spectrum.barSpacing = lite ? 28 : 16;
             spectrum.roundValue = 25;
             spectrum.blend = ADD;
             spectrum.alpha = 0.6;
@@ -150,15 +155,18 @@ class GeneralMenu extends MusicBeatState {
 
         if(!ClientPrefs.data.lowQuality)
         {
-            var scratchStuff:FlxSprite = new FlxSprite();
-            scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
-            scratchStuff.scale.set(2.5, 2.5); // [resize_states]
-            scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
-            scratchStuff.animation.play('idle');
-            scratchStuff.screenCenter();
-            scratchStuff.scale.x = 1.1;
-            scratchStuff.scale.y = 1.1;
-            add(scratchStuff);
+            if (!lite) // lapisan goresan layar penuh dilewati di HP
+            {
+                var scratchStuff:FlxSprite = new FlxSprite();
+                scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
+                scratchStuff.scale.set(2.5, 2.5); // [resize_states]
+                scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
+                scratchStuff.animation.play('idle');
+                scratchStuff.screenCenter();
+                scratchStuff.scale.x = 1.1;
+                scratchStuff.scale.y = 1.1;
+                add(scratchStuff);
+            }
 
             var grain:FlxSprite = new FlxSprite();
             grain.frames = Paths.getSparrowAtlas('Funkin_avi/filters/Grainshit');
@@ -201,6 +209,9 @@ class GeneralMenu extends MusicBeatState {
         super.update(elapsed);
 
         if (leaving) return;
+
+        if (spectrum != null && lite)
+            spectrum.active = (++specTick % 2 == 0);
 
         var blocked:Bool = touchOnBack();
 
@@ -252,14 +263,27 @@ class GeneralMenu extends MusicBeatState {
 		MusicBeatState.switchState(new FreeplayState());
     }
 
+    function refreshItem(i:Int) {
+        var spr:FlxSprite = itemGroup.members[i];
+        spr.loadGraphic(Paths.image('Funkin_avi/category/item/itemsSheet-' + (i == curSelected ? 'SELECT' : 'IDLE')), true, 426, 720);
+        spr.updateHitbox();
+        spr.animation.add('anim', [i], 24, true);
+        spr.animation.play('anim', true);
+    }
+
     function updateSelection() {
-        for (i in 0...item.length) {
-            var spr:FlxSprite = itemGroup.members[i];
-            spr.loadGraphic(Paths.image('Funkin_avi/category/item/itemsSheet-' + (i == curSelected ? 'SELECT' : 'IDLE')), true, 426, 720);
-            spr.updateHitbox();
-            spr.animation.add('anim', [i], 24, true);
-			spr.animation.play('anim', true);
+        // dulu ketiga kartu dimuat ulang tiap ganti pilihan; sekarang hanya yang berubah
+        if (shownSelected == -1)
+        {
+            for (i in 0...item.length) refreshItem(i);
         }
+        else if (shownSelected != curSelected)
+        {
+            refreshItem(shownSelected);
+            refreshItem(curSelected);
+        }
+        shownSelected = curSelected;
+
         FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'));
         catDesc.resetText(catDescInfo[curSelected][1]);
 		catDesc.start(0.012, true);
