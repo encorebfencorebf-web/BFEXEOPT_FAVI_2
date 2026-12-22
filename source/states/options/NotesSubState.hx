@@ -154,6 +154,9 @@ class NotesSubState extends MusicBeatSubstate
 		var tipX = 20;
 		var tipY = 660;
 		var tip:FlxText = new FlxText(tipX, tipY, 0, "Press RELOAD to Reset the selected Note Part.", 16);
+		#if mobile
+		tip.text = "Tap C to Reset the selected Note Part.";
+		#end
 		tip.setFormat(Paths.font("disneyFreeplayFont.ttf"), 16, FlxColor.WHITE, LEFT, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
 		tip.borderSize = 2;
 		add(tip);
@@ -173,11 +176,32 @@ class NotesSubState extends MusicBeatSubstate
 		FlxG.mouse.visible = !controls.controllerMode;
 		controllerPointer.visible = controls.controllerMode;
 		_lastControllerMode = controls.controllerMode;
+
+		// tombol sentuh: D-Pad = pilih warna/nada, A = ganti skin (normal/pixel), B = kembali, C = reset
+		#if mobile
+		addTouchPad("LEFT_FULL", "A_B_C");
+		#end
 	}
 
 	function updateTip()
 	{
+		#if mobile
+		tipTxt.text = '';
+		#else
 		tipTxt.text = 'Hold ' + (!controls.controllerMode ? 'Shift' : 'Left Shoulder Button') + ' + Press RESET key to fully reset the selected Note.';
+		#end
+	}
+
+	// true kalau jari sedang menyentuh salah satu tombol touchpad, supaya tidak ikut memilih warna di belakangnya
+	function touchOnPad():Bool
+	{
+		#if mobile
+		if (touchPad == null || touchPadCam == null) return false;
+		for (b in touchPad.members)
+			if (b != null && b.exists && b.visible && FlxG.mouse.overlaps(b, touchPadCam))
+				return true;
+		#end
+		return false;
 	}
 
 	var _storedColor:FlxColor;
@@ -189,7 +213,26 @@ class NotesSubState extends MusicBeatSubstate
 		NUMPADSEVEN => '7', NUMPADEIGHT => '8', NUMPADNINE => '9', A => 'A', B => 'B', C => 'C', D => 'D', E => 'E', F => 'F'];
 
 	override function update(elapsed:Float) {
-		if (controls.BACK) {
+		// input dari tombol sentuh (di PC semuanya tetap false)
+		var tBack:Bool = false;
+		var tLeft:Bool = false;
+		var tRight:Bool = false;
+		var tUpDown:Bool = false;
+		var tSkin:Bool = false;
+		var tReset:Bool = false;
+		#if mobile
+		if (touchPad != null)
+		{
+			tBack = touchPad.buttonB.justPressed;
+			tLeft = touchPad.buttonLeft.justPressed;
+			tRight = touchPad.buttonRight.justPressed;
+			tUpDown = touchPad.buttonUp.justPressed || touchPad.buttonDown.justPressed;
+			tSkin = touchPad.buttonA.justPressed;
+			tReset = touchPad.buttonC.justPressed;
+		}
+		#end
+
+		if (controls.BACK || tBack) {
 			FlxG.sound.play(Paths.sound('funkinAVI/menu/selectSfx'));
 			close();
 			return;
@@ -247,7 +290,7 @@ class NotesSubState extends MusicBeatSubstate
 		var controllerPressed:Bool = (controls.controllerMode && controls.ACCEPT);
 		//
 
-		if(FlxG.keys.justPressed.CONTROL)
+		if(FlxG.keys.justPressed.CONTROL || tSkin)
 		{
 			onPixel = !onPixel;
 			spawnNotes();
@@ -307,11 +350,11 @@ class NotesSubState extends MusicBeatSubstate
 			var add:Int = 0;
 			if(analogX == 0 && !changedToController)
 			{
-				if(controls.UI_LEFT_P) add = -1;
-				else if(controls.UI_RIGHT_P) add = 1;
+				if(controls.UI_LEFT_P || tLeft) add = -1;
+				else if(controls.UI_RIGHT_P || tRight) add = 1;
 			}
 
-			if(analogY == 0 && !changedToController && (controls.UI_UP_P || controls.UI_DOWN_P))
+			if(analogY == 0 && !changedToController && (controls.UI_UP_P || controls.UI_DOWN_P || tUpDown))
 			{
 				onModeColumn = !onModeColumn;
 				modeBG.visible = onModeColumn;
@@ -328,7 +371,8 @@ class NotesSubState extends MusicBeatSubstate
 
 		// Copy/Paste buttons
 		var generalMoved:Bool = (FlxG.mouse.justMoved || analogMoved);
-		var generalPressed:Bool = (FlxG.mouse.justPressed || controllerPressed);
+		// sentuhan di tombol touchpad tidak dihitung sebagai klik pada warna
+		var generalPressed:Bool = ((FlxG.mouse.justPressed || controllerPressed) && !touchOnPad());
 		if(generalMoved)
 		{
 			copyButton.alpha = 0.6;
@@ -471,7 +515,7 @@ class NotesSubState extends MusicBeatSubstate
 				}
 			} 
 		}
-		else if(controls.RESET && hexTypeNum < 0)
+		else if((controls.RESET || tReset) && hexTypeNum < 0)
 		{
 			if(FlxG.keys.pressed.SHIFT || FlxG.gamepads.anyJustPressed(LEFT_SHOULDER))
 			{
