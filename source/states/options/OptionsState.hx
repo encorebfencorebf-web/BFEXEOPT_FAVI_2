@@ -19,6 +19,7 @@ class OptionsState extends MusicBeatState
 	private static var curSelected:Int = 0;
 	public static var menuBG:FlxSprite;
 	var dogshitPath:String = 'Funkin_avi/options';
+	var leaving:Bool = false;
 
 	function openSelectedSubstate(label:String)
 	{
@@ -58,6 +59,7 @@ class OptionsState extends MusicBeatState
 		#end
 
 		FlxG.stage.window.title = "Funkin.avi - Settings";
+		leaving = false;
 
 		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image('$dogshitPath/background'));
 		bg.setGraphicSize(FlxG.width, FlxG.height);
@@ -116,30 +118,71 @@ class OptionsState extends MusicBeatState
 
 		super.create();
 		#if mobile
-		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPad("LEFT_RIGHT", "A_B");
 		#end
+	}
+
+	// sembunyikan tombol state ini saat substate pengaturan terbuka, supaya tidak menumpuk
+	override function openSubState(SubState:flixel.FlxSubState)
+	{
+		#if mobile
+		if (touchPad != null) touchPad.visible = false;
+		#end
+		super.openSubState(SubState);
 	}
 
 	override function closeSubState()
 	{
 		super.closeSubState();
+		#if mobile
+		if (touchPad != null) touchPad.visible = true;
+		#end
 		ClientPrefs.saveSettings();
+	}
+
+	// true kalau jari sedang menyentuh salah satu tombol touchpad
+	function touchOnPad():Bool
+	{
+		#if mobile
+		if (touchPad == null || touchPadCam == null) return false;
+		for (b in touchPad.members)
+			if (b != null && b.exists && b.visible && FlxG.mouse.overlaps(b, touchPadCam))
+				return true;
+		#end
+		return false;
 	}
 
 	override function update(elapsed:Float)
 	{
 		super.update(elapsed);
 
-		if (controls.UI_LEFT_P)
+		if (leaving) return;
+
+		var left:Bool = controls.UI_LEFT_P;
+		var right:Bool = controls.UI_RIGHT_P;
+		var back:Bool = controls.BACK;
+		var accept:Bool = controls.ACCEPT;
+
+		#if mobile
+		if (touchPad != null)
+		{
+			if (touchPad.buttonLeft.justPressed) left = true;
+			if (touchPad.buttonRight.justPressed) right = true;
+			if (touchPad.buttonB.justPressed) back = true;
+			if (touchPad.buttonA.justPressed) accept = true;
+		}
+		#end
+
+		if (left)
 		{
 			changeSelection(-1);
 		}
-		if (controls.UI_RIGHT_P)
+		if (right)
 		{
 			changeSelection(1);
 		}
 
-		if (FlxG.mouse.justPressed)
+		if (FlxG.mouse.justPressed && !touchOnPad())
 		{
 			if (FlxG.mouse.overlaps(art))
 			{
@@ -147,8 +190,9 @@ class OptionsState extends MusicBeatState
 			}
 		}
 
-		if (controls.BACK)
+		if (back)
 		{
+			leaving = true;
 			FlxG.sound.play(Paths.sound('funkinAVI/menu/selectSfx'));
 			if(onPlayState)
 			{
@@ -166,9 +210,10 @@ class OptionsState extends MusicBeatState
 				else
 					MusicBeatState.switchState(new MainMenuState());
 			}
+			return;
 		}
 
-		if (controls.ACCEPT)
+		if (accept)
 		{
 			openSelectedSubstate(options[curSelected]);
 		}
