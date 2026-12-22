@@ -116,6 +116,11 @@ class ControlsSubState extends MusicBeatSubstate
 		controlsTxt.setFormat(Paths.font("disneyFreeplayFont.ttf"), 25, FlxColor.fromRGB(255, 255, 255, Std.int(255 * .5)), CENTER, OUTLINE, FlxColor.BLACK);
 		controlsTxt.screenCenter(X);
 		add(controlsTxt);
+
+		// tombol sentuh: D-Pad = pilih baris / ganti kolom, A = "Reset to Default Keys", B = kembali
+		#if mobile
+		addTouchPad("LEFT_FULL", "A_B");
+		#end
 	}
 
 	var lastID:Int = 0;
@@ -257,9 +262,28 @@ class ControlsSubState extends MusicBeatSubstate
 			return;
 		}
 
+		// input dari tombol sentuh (di PC semuanya tetap false)
+		var tBack:Bool = false;
+		var tLeft:Bool = false;
+		var tRight:Bool = false;
+		var tUp:Bool = false;
+		var tDown:Bool = false;
+		var tAccept:Bool = false;
+		#if mobile
+		if (touchPad != null)
+		{
+			tBack = touchPad.buttonB.justPressed;
+			tLeft = touchPad.buttonLeft.justPressed;
+			tRight = touchPad.buttonRight.justPressed;
+			tUp = touchPad.buttonUp.justPressed;
+			tDown = touchPad.buttonDown.justPressed;
+			tAccept = touchPad.buttonA.justPressed;
+		}
+		#end
+
 		if(!binding)
 		{
-			if(FlxG.keys.justPressed.ESCAPE || FlxG.gamepads.anyJustPressed(B))
+			if(FlxG.keys.justPressed.ESCAPE || FlxG.gamepads.anyJustPressed(B) || tBack)
 			{
 				close();
 				return;
@@ -267,12 +291,18 @@ class ControlsSubState extends MusicBeatSubstate
 			if(FlxG.keys.justPressed.CONTROL || FlxG.gamepads.anyJustPressed(LEFT_SHOULDER) || FlxG.gamepads.anyJustPressed(RIGHT_SHOULDER)) swapMode();
 			
 			if(FlxG.keys.justPressed.LEFT || FlxG.keys.justPressed.RIGHT || FlxG.gamepads.anyJustPressed(DPAD_LEFT) || FlxG.gamepads.anyJustPressed(DPAD_RIGHT) ||
-				FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_LEFT) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_RIGHT)) updateAlt(true);
+				FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_LEFT) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_RIGHT) || tLeft || tRight) updateAlt(true);
 
-			if(FlxG.keys.justPressed.UP || FlxG.gamepads.anyJustPressed(DPAD_UP) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_UP)) updateText(-1);
-			else if(FlxG.keys.justPressed.DOWN || FlxG.gamepads.anyJustPressed(DPAD_DOWN) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_DOWN)) updateText(1);
+			if(FlxG.keys.justPressed.UP || FlxG.gamepads.anyJustPressed(DPAD_UP) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_UP) || tUp) updateText(-1);
+			else if(FlxG.keys.justPressed.DOWN || FlxG.gamepads.anyJustPressed(DPAD_DOWN) || FlxG.gamepads.anyJustPressed(LEFT_STICK_DIGITAL_DOWN) || tDown) updateText(1);
 
-			if(FlxG.keys.justPressed.ENTER || FlxG.gamepads.anyJustPressed(START) || FlxG.gamepads.anyJustPressed(A))
+			var wantAccept:Bool = FlxG.keys.justPressed.ENTER || FlxG.gamepads.anyJustPressed(START) || FlxG.gamepads.anyJustPressed(A);
+			#if mobile
+			// di HP tidak ada keyboard untuk mengganti tombol, jadi A hanya aktif di baris "Reset to Default Keys"
+			if (tAccept && options[curOptions[curSelected]][1] == defaultKey) wantAccept = true;
+			#end
+
+			if(wantAccept)
 			{
 				if(options[curOptions[curSelected]][1] != defaultKey)
 				{
@@ -314,7 +344,14 @@ class ControlsSubState extends MusicBeatSubstate
 		{
 			var altNum:Int = curAlt ? 1 : 0;
 			var curOption:Array<Dynamic> = options[curOptions[curSelected]];
-			if(FlxG.keys.pressed.ESCAPE || FlxG.gamepads.anyPressed(B))
+
+			// jaga-jaga di HP: B membatalkan mode rebinding
+			if (tBack)
+			{
+				FlxG.sound.play(Paths.sound('cancelMenu'));
+				closeBinding();
+			}
+			else if(FlxG.keys.pressed.ESCAPE || FlxG.gamepads.anyPressed(B))
 			{
 				holdingEsc += elapsed;
 				if(holdingEsc > 0.5)
