@@ -16,9 +16,6 @@ import lime.app.Application;
 import states.menus.TitleState;
 import mobile.backend.MobileScaleMode;
 import openfl.events.KeyboardEvent;
-import flixel.FlxG;
-import openfl.text.TextField;
-import openfl.text.TextFormat;
 #if COPYSTATE_ALLOWED
 import states.CopyState;
 #end
@@ -131,9 +128,6 @@ class Main extends Sprite
 		fpsVar = new Framerate(10, 3);
 		fpsVar.textColor = FlxColor.WHITE;
 		addChild(fpsVar);
-		#if mobile
-		addChild(new TouchDebug()); // sementara, hapus setelah hitbox beres
-		#end
 		Lib.current.stage.align = "tl";
 		Lib.current.stage.scaleMode = StageScaleMode.NO_SCALE;
 		if(fpsVar != null) {
@@ -236,77 +230,4 @@ class Main extends Sprite
 		Sys.exit(1);
 	}
 	#end
-}
-
-/**
- * Sementara: mengukur sentuhan persis seperti yang dilihat tombol touchpad.
- */
-class TouchDebug extends TextField
-{
-	public function new()
-	{
-		super();
-		x = 10;
-		y = 40;
-		width = 900;
-		height = 600;
-		selectable = false;
-		mouseEnabled = false;
-		defaultTextFormat = new TextFormat("_sans", 15, 0xFFFF00);
-		addEventListener(Event.ENTER_FRAME, refresh);
-	}
-
-	function refresh(_):Void
-	{
-		if (FlxG.game == null || FlxG.scaleMode == null) return;
-
-		var st:Dynamic = FlxG.state;
-		var owner:String = "state";
-		var tp:Dynamic = Reflect.getProperty(st, "touchPad");
-		if (st.subState != null)
-		{
-			var stp:Dynamic = Reflect.getProperty(st.subState, "touchPad");
-			if (stp != null) { tp = stp; owner = "substate"; }
-		}
-
-		var s:String = 'pad milik: $owner  stage mouse: ${Std.int(FlxG.stage.mouseX)}, ${Std.int(FlxG.stage.mouseY)}'
-			+ '\ngame.x: ${FlxG.game.x} offset: ${FlxG.scaleMode.offset.x} scale: ${FlxG.scaleMode.scale.x}'
-			+ '\njumlah jari: ${FlxG.touches.list.length}  jumlah kamera: ${FlxG.cameras.list.length}';
-
-		var cams:String = "";
-		for (c in FlxG.cameras.list)
-			cams += ' [x${Std.int(c.x)} z${Std.int(c.zoom * 100)}]';
-		s += '\nkamera:' + cams;
-
-		var n:Int = 0;
-		for (touch in FlxG.touches.list)
-		{
-			var p = touch.getScreenPosition();
-			s += '\njari ${++n}: layar ${touch.touchPointID} -> game ${Std.int(p.x)}, ${Std.int(p.y)}';
-			p.put();
-		}
-
-		if (tp != null && tp.buttonA != null)
-		{
-			var b:Dynamic = tp.buttonA;
-			var cam:FlxCamera = b.cameras != null && b.cameras.length > 0 ? b.cameras[0] : null;
-			s += '\n\ntombol A: x ${Std.int(b.x)} y ${Std.int(b.y)} lebar ${Std.int(b.width)} visible ${b.visible} alpha ${b.alpha}';
-			if (cam != null)
-			{
-				s += '\nkamera A: x ${Std.int(cam.x)} zoom ${cam.zoom} scroll ${Std.int(cam.scroll.x)} lebar ${cam.width} ada di list: ${FlxG.cameras.list.contains(cam)}';
-				for (touch in FlxG.touches.list)
-				{
-					var w = touch.getWorldPosition(cam);
-					s += '\nposisi jari di kamera A: ${Std.int(w.x)}, ${Std.int(w.y)}  kena tombol: ${b.overlapsPoint(w, true, cam)}';
-					w.put();
-				}
-			}
-			else
-				s += '\nkamera A: KOSONG';
-		}
-		else
-			s += '\n\ntouchPad tidak ada';
-
-		text = s;
-	}
 }
