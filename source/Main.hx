@@ -159,6 +159,8 @@ class Main extends Sprite
 		#if mobile
 		LimeSystem.allowScreenTimeout = ClientPrefs.data.screensaver;
 		FlxG.scaleMode = new MobileScaleMode();
+		// perbaikan sentuhan yang bergeser: jaga lebar/tinggi jendela Lime tetap sama dengan stage
+		Lib.current.stage.addEventListener(Event.ENTER_FRAME, syncWindowSize);
 		#end
 
 		// shader coords fix
@@ -179,6 +181,27 @@ class Main extends Sprite
 			}
 		});
 	}
+
+	#if mobile
+	// Sentuhan di Lime dihitung dari ukuran jendela yang tersimpan. Kalau ada kode yang mengubah ukuran itu
+	// tanpa event resize sungguhan (mis. saat cutscene/lagu), sentuhan bergeser. Di sini ukurannya disamakan lagi dengan stage.
+	@:access(lime.ui.Window)
+	function syncWindowSize(_:Event):Void
+	{
+		var w = Application.current.window;
+		var st = Lib.current.stage;
+		if (w == null || st == null || st.stageWidth <= 0 || st.stageHeight <= 0) return;
+
+		var realW:Int = Std.int(w.width * w.scale);
+		var realH:Int = Std.int(w.height * w.scale);
+		if (realW != st.stageWidth || realH != st.stageHeight)
+		{
+			trace('Ukuran jendela menyimpang: ${realW}x${realH}, stage ${st.stageWidth}x${st.stageHeight}. Disamakan.');
+			w.__width = Std.int(st.stageWidth / w.scale);
+			w.__height = Std.int(st.stageHeight / w.scale);
+		}
+	}
+	#end
 
 	static function resetSpriteCache(sprite:Sprite):Void {
 		@:privateAccess {
