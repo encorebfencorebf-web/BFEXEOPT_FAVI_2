@@ -148,7 +148,7 @@ class StoryMenuState extends MusicBeatState
 		changeDifficulty();
 		updateText();
 		#if mobile
-		addTouchPad("LEFT_FULL", "A");
+		addTouchPad("LEFT_FULL", "A_B");
 		#end
 	}
 
@@ -157,6 +157,23 @@ class StoryMenuState extends MusicBeatState
 		// here we check if the target week is locked;
 		var weekProgress:WeekData = WeekData.weeksLoaded.get(week);
 		return weekProgress.startUnlocked;
+	}
+
+	// sembunyikan tombol state ini saat substate (mis. reset skor) terbuka, supaya tidak menumpuk
+	override function openSubState(SubState:flixel.FlxSubState)
+	{
+		#if mobile
+		if (touchPad != null) touchPad.visible = false;
+		#end
+		super.openSubState(SubState);
+	}
+
+	override function closeSubState()
+	{
+		super.closeSubState();
+		#if mobile
+		if (touchPad != null) touchPad.visible = true;
+		#end
 	}
 
 	override function update(elapsed:Float)
@@ -174,6 +191,19 @@ class StoryMenuState extends MusicBeatState
 
 		var rightP = controls.UI_RIGHT_P;
 		var leftP = controls.UI_LEFT_P;
+
+		var accept:Bool = controls.ACCEPT;
+		var back:Bool = controls.BACK;
+
+		#if mobile
+		if (touchPad != null)
+		{
+			if (touchPad.buttonA.justPressed) accept = true;
+			if (touchPad.buttonB.justPressed) back = true;
+			if (touchPad.buttonLeft.justPressed) leftP = true;
+			if (touchPad.buttonRight.justPressed) rightP = true;
+		}
+		#end
 
 		if (!movedBack)
 		{
@@ -213,13 +243,13 @@ class StoryMenuState extends MusicBeatState
 				}
 			}
 
-			if (controls.ACCEPT)
+			if (accept)
 			{
 				selectWeek();
 			}
 		}
 
-		if (controls.BACK && !movedBack && !selectedWeek)
+		if (back && !movedBack && !selectedWeek)
 		{
 			FlxG.sound.play(Paths.sound('cancelMenu'));
 			movedBack = true;
