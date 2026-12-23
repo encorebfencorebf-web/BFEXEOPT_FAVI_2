@@ -3,11 +3,12 @@ package states.menus;
 class CutsceneState extends MusicBeatState
 {
     var vidToPlay:VideoSprite;
+    var videos:Map<String, VideoSprite> = new Map(); // cache khusus galeri, ikut hilang saat keluar
     var pauseIcon:FlxSprite;
 
     var cutsceneButtons:FlxTypedGroup<FlxSprite>;
-	var cutsceneOptions:Array<String> = [
-        'episodeStart', 
+    var cutsceneOptions:Array<String> = [
+        'episodeStart',
         'devilishIntro',
         'isolatedIntro',
         'lunacyIntro',
@@ -23,12 +24,12 @@ class CutsceneState extends MusicBeatState
     var canUseControls:Bool = true;
 
     var fpTitle:FlxText;
-    
+
     override function create()
-    { 
+    {
         #if desktop
-		DiscordClient.changePresence('Cutscene Gallery', 'Browsing...', 'icon', 'mouse');
-		#end
+        DiscordClient.changePresence('Cutscene Gallery', 'Browsing...', 'icon', 'mouse');
+        #end
 
         openfl.Lib.application.window.title = "Funkin.avi - Cutscene Gallery";
 
@@ -46,47 +47,46 @@ class CutsceneState extends MusicBeatState
         add(bg);
 
         cutsceneButtons = new FlxTypedGroup<FlxSprite>();
-		add(cutsceneButtons);
-		for (i in 0...cutsceneOptions.length)
-		{
-			var offset = 108 - (Math.max(cutsceneOptions.length, 4) - 4) * 80;
-			var menuItem = new FlxSprite(0, (i * 100) + offset);
-			menuItem.updateHitbox();
-			menuItem.loadGraphic(Paths.image('Funkin_avi/cutsceneMenu/cutscenes/' + cutsceneOptions[i]));
-			menuItem.ID = i;
-			menuItem.screenCenter(X);
-			menuItem.x += 560;
-			cutsceneButtons.add(menuItem);
+        add(cutsceneButtons);
+        for (i in 0...cutsceneOptions.length)
+        {
+            var offset = 108 - (Math.max(cutsceneOptions.length, 4) - 4) * 80;
+            var menuItem = new FlxSprite(0, (i * 100) + offset);
+            menuItem.updateHitbox();
+            menuItem.loadGraphic(Paths.image('Funkin_avi/cutsceneMenu/cutscenes/' + cutsceneOptions[i]));
+            menuItem.ID = i;
+            menuItem.screenCenter(X);
+            menuItem.x += 560;
+            cutsceneButtons.add(menuItem);
             menuItem.scale.set(0.14, 0.14);
             menuItem.alpha = 0.45;
-			switch (menuItem.ID)
-			{
-				case 0:
-					menuItem.x -= 300;
-					menuItem.y = 130;
-				case 1:
-					menuItem.x -= 100;
-					menuItem.y = 130;
-				case 2:
-					menuItem.x += 100;
-					menuItem.y = 130;
-				case 3:
-					menuItem.x += 300;
-					menuItem.y = 130;
-				case 4:
-					menuItem.x -= 200;
-					menuItem.y = 260;
-				case 5:
-					menuItem.y = 260;
-				case 6:
+            switch (menuItem.ID)
+            {
+                case 0:
+                    menuItem.x -= 300;
+                    menuItem.y = 130;
+                case 1:
+                    menuItem.x -= 100;
+                    menuItem.y = 130;
+                case 2:
+                    menuItem.x += 100;
+                    menuItem.y = 130;
+                case 3:
+                    menuItem.x += 300;
+                    menuItem.y = 130;
+                case 4:
+                    menuItem.x -= 200;
+                    menuItem.y = 260;
+                case 5:
+                    menuItem.y = 260;
+                case 6:
                     menuItem.x += 200;
-					menuItem.y = 260;
-			}
-			menuItem.antialiasing = ClientPrefs.data.antialiasing;
-			menuItem.updateHitbox();
+                    menuItem.y = 260;
+            }
+            menuItem.antialiasing = ClientPrefs.data.antialiasing;
+            menuItem.updateHitbox();
+        }
 
-		}
-        
         fpTitle = new FlxText(0, 40, 1280, "Cutscene Gallery");
         fpTitle.setFormat(Paths.font('Oceanic_Cocktail_Demo.otf'), 65, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
         fpTitle.screenCenter(X);
@@ -97,34 +97,35 @@ class CutsceneState extends MusicBeatState
         pauseIcon.cameras = [camVideo];
         pauseIcon.visible = false;
         pauseIcon.screenCenter();
-        
+
         super.create();
 
-        if(!ClientPrefs.data.lowQuality) {
-			var scratchStuff:FlxSprite = new FlxSprite();
-			scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
-			scratchStuff.scale.set(2.5, 2.5); // [resize_states]
-			scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
-			scratchStuff.animation.play('idle');
-			scratchStuff.screenCenter();
+        if (!ClientPrefs.data.lowQuality)
+        {
+            var scratchStuff:FlxSprite = new FlxSprite();
+            scratchStuff.frames = Paths.getSparrowAtlas('Funkin_avi/filters/scratchShit');
+            scratchStuff.scale.set(2.5, 2.5); // [resize_states]
+            scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
+            scratchStuff.animation.play('idle');
+            scratchStuff.screenCenter();
             scratchStuff.cameras = [camOther];
-			scratchStuff.scale.x = 1.1;
-			scratchStuff.scale.y = 1.1;
-			add(scratchStuff);
+            scratchStuff.scale.x = 1.1;
+            scratchStuff.scale.y = 1.1;
+            add(scratchStuff);
 
-			var grain:FlxSprite = new FlxSprite();
-			grain.frames = Paths.getSparrowAtlas('Funkin_avi/filters/Grainshit');
-			grain.animation.addByPrefix('idle', 'grains 1', 24, true);
-			grain.animation.play('idle');
-			grain.screenCenter();
+            var grain:FlxSprite = new FlxSprite();
+            grain.frames = Paths.getSparrowAtlas('Funkin_avi/filters/Grainshit');
+            grain.animation.addByPrefix('idle', 'grains 1', 24, true);
+            grain.animation.play('idle');
+            grain.screenCenter();
             grain.cameras = [camOther];
-			grain.scale.x = 1.1;
-			grain.scale.y = 1.1;
-			add(grain);
-		}
+            grain.scale.x = 1.1;
+            grain.scale.y = 1.1;
+            add(grain);
+        }
 
         FlxG.mouse.load(Paths.image('favi/ui/Cursor').bitmap);
-		FlxG.mouse.visible = true;
+        FlxG.mouse.visible = true;
 
         // tombol sentuh (dipasang paling akhir supaya kameranya di atas semua kamera lain)
         #if mobile
@@ -147,16 +148,23 @@ class CutsceneState extends MusicBeatState
         #end
     }
 
+    // dipakai saat video selesai maupun dihentikan
+    function backToGallery()
+    {
+        vidToPlay.visible = false;
+        pauseIcon.visible = false;
+        remove(pauseIcon);
+        canUseControls = true;
+        updatePadMode();
+        FlxG.sound.music.fadeIn(0.5, 0, 0.8);
+        FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
+    }
+
     function stopVideo()
     {
         vidToPlay.pause();
-        vidToPlay.visible = false;
-        canUseControls = true;
-        remove(pauseIcon);
-        updatePadMode();
         FlxG.sound.play(Paths.sound('cancelMenu'));
-        FlxG.sound.music.fadeIn(0.5, 0, 0.8);
-        FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
+        backToGallery();
     }
 
     override function update(elapsed:Float)
@@ -198,7 +206,7 @@ class CutsceneState extends MusicBeatState
 
                 if (play)
                     playVideo(cutsceneOptions[curSelected]);
-                
+
                 if (FlxG.mouse.justMoved)
                     for (i in 0...cutsceneButtons.length)
                     {
@@ -214,7 +222,7 @@ class CutsceneState extends MusicBeatState
                     playVideo(cutsceneOptions[curSelected]);
             }
         }
-        else if (vidToPlay != null && vidToPlay.visible) //For when you are playing a video
+        else if (vidToPlay != null && vidToPlay.visible) // saat video sedang diputar
         {
             if (back)
                 stopVideo();
@@ -232,32 +240,31 @@ class CutsceneState extends MusicBeatState
     }
 
     function changeSelection(selection:Int)
-	{
-		if (selection != curSelected)
-			FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'));
+    {
+        if (selection != curSelected)
+            FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'));
 
-		if (selection < 0)
-			selection = cutsceneButtons.length - 1;
-		if (selection >= cutsceneButtons.length)
-			selection = 0;
-		curSelected = selection;
+        if (selection < 0)
+            selection = cutsceneButtons.length - 1;
+        if (selection >= cutsceneButtons.length)
+            selection = 0;
+        curSelected = selection;
 
-		for (i in 0...cutsceneOptions.length)
-		{   
+        for (i in 0...cutsceneOptions.length)
+        {
             var menuItem:FlxSprite = cutsceneButtons.members[i];
-			if (i == selection)
-			{
-				menuItem.setColorTransform(2, 2, 2, 1, 0, 0, 0, 0);
-				menuItem.alpha = 1.0;
-			}
-			else
-			{
-				menuItem.setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
-				menuItem.alpha = 0.45;
-			}
-		}
-		curSelected = selection;
-	}
+            if (i == selection)
+            {
+                menuItem.setColorTransform(2, 2, 2, 1, 0, 0, 0, 0);
+                menuItem.alpha = 1.0;
+            }
+            else
+            {
+                menuItem.setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
+                menuItem.alpha = 0.45;
+            }
+        }
+    }
 
     function playVideo(vidName:String)
     {
@@ -267,14 +274,10 @@ class CutsceneState extends MusicBeatState
         FlxG.camera.fade(FlxColor.BLACK, 0.5, false);
         FlxG.sound.music.fadeOut(0.5, 0, function(twn:FlxTween)
         {
-            vidToPlay = makeVideo(vidToPlay, vidName);
+            vidToPlay = makeVideo(vidName);
             add(vidToPlay);
-
-            vidToPlay.setVideoTime(0);
-            vidToPlay.restart();
-            
-            vidToPlay.play();
             vidToPlay.visible = true;
+            vidToPlay.restart(); // load ulang lalu play
 
             pauseIcon.visible = false;
             add(pauseIcon);
@@ -283,29 +286,35 @@ class CutsceneState extends MusicBeatState
     }
 
     // Stealing this from Episode1Street.hx
-	private function makeVideo(videoObject:VideoSprite, name:String):VideoSprite {
-		videoObject = cast Paths.getCachedVideo(name);
-		if (videoObject == null) {
-			videoObject = new VideoSprite(false);
-			videoObject.visible = false;
-			videoObject.load(Paths.video(name));
-            videoObject.cameras = [camVideo];
-			videoObject.addCallback("onEnd", () -> {
-				videoObject.visible = false;
-                canUseControls = true;
-                remove(pauseIcon);
-                updatePadMode();
-                FlxG.sound.music.fadeIn(0.5, 0, 0.8);
-                FlxG.camera.fade(FlxColor.BLACK, 0.5, true);
-			});
-			Paths.cacheVideo(name, videoObject);
-		} 
-        else 
+    private function makeVideo(name:String):VideoSprite
+    {
+        var video:VideoSprite = videos.get(name);
+        if (video == null)
         {
-			videoObject.visible = false;
-		}
-        videoObject.setVideoTime(0);
-		trace("Video Created, calling " + name);
-		return videoObject;
-	}
+            var baru:VideoSprite = new VideoSprite(false);
+            baru.visible = false;
+            baru.addCallback("onFormat", () -> fitVideo(baru)); // saat ukuran video sudah diketahui
+            baru.addCallback("onEnd", () -> backToGallery());
+            baru.load(Paths.video(name));
+            videos.set(name, baru);
+            video = baru;
+        }
+
+        video.visible = false;
+        video.cameras = [camVideo];
+        fitVideo(video);
+        trace("Video Created, calling " + name);
+        return video;
+    }
+
+    // besarkan video sampai memenuhi layar tanpa gepeng
+    private function fitVideo(video:VideoSprite):Void
+    {
+        if (video.frameWidth <= 0 || video.frameHeight <= 0) return;
+
+        var skala:Float = Math.min(FlxG.width / video.frameWidth, FlxG.height / video.frameHeight);
+        video.scale.set(skala, skala);
+        video.updateHitbox();
+        video.screenCenter();
+    }
 }
