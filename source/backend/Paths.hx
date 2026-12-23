@@ -29,7 +29,7 @@ class Paths
 	private static var atlasCache:Map<String, FlxAtlasFrames> = [];
 	private static var videoCache:Map<String, Dynamic> = [];
 	private static var videoPaths:Map<String, String> = [];
-	
+
 	public static var dumpExclusions:Array<String> = ['assets/shared/music/freakyMenu.$SOUND_EXT'];
 
 	// Cache statistics
@@ -37,7 +37,7 @@ class Paths
 	public static var cacheMisses:Int = 0;
 	public static var maxCacheSize:Int = 1000;
 	public static var maxVideoCacheSize:Int = 10;
-	
+
 	// Video cache access times for LRU cleanup
 	private static var videoAccessTimes:Map<String, Float> = [];
 
@@ -55,7 +55,7 @@ class Paths
 			{
 				destroyGraphic(currentTrackedAssets.get(key));
 				currentTrackedAssets.remove(key);
-				
+
 				if (bitmapDataCache.exists(key)) {
 					var bitmap = bitmapDataCache.get(key);
 					if (bitmap != null) bitmap.dispose();
@@ -107,13 +107,13 @@ class Paths
 				currentTrackedSounds.remove(key);
 			}
 		}
-		
+
 		// Clear all caches including video caches
 		pathCache.clear();
 		bitmapDataCache.clear();
 		atlasCache.clear();
 		clearVideoCache();
-		
+
 		localTrackedAssets = [];
 		#if !html5 openfl.Assets.cache.clear("songs"); #end
 	}
@@ -131,24 +131,16 @@ class Paths
 
 	private static function destroyVideo(video:Dynamic):Void
 	{
-		if (video == null) return;
-		
-		// Handle different video types - adjust based on your video implementation
-		try {
-			if (Reflect.hasField(video, "destroy")) {
-				Reflect.callMethod(video, Reflect.field(video, "destroy"), []);
-			} else if (Reflect.hasField(video, "kill")) {
-				Reflect.callMethod(video, Reflect.field(video, "kill"), []);
-			}
-		} catch (e:Dynamic) {
-			trace('Error destroying video: $e');
-		}
+		if (video == null || !Std.isOfType(video, flixel.FlxBasic)) return;
+
+		var basic:flixel.FlxBasic = cast video;
+		if (basic.exists) basic.destroy(); // lewati yang sudah dihancurkan
 	}
 
 	private static function manageVideoCacheSize():Void
 	{
 		var cacheSize = Lambda.count(videoCache);
-		
+
 		if (cacheSize >= maxVideoCacheSize) {
 			// Remove least recently used videos
 			var sortedKeys = [for (key in videoCache.keys()) key];
@@ -157,13 +149,13 @@ class Paths
 				var timeB = videoAccessTimes.exists(b) ? videoAccessTimes.get(b) : 0;
 				return timeA < timeB ? -1 : (timeA > timeB ? 1 : 0);
 			});
-			
+
 			// Remove oldest entries
 			var removeCount = Math.ceil(cacheSize * 0.3); // Remove 30% when cache is full
 			for (i in 0...removeCount) {
 				if (i >= sortedKeys.length) break;
 				var key = sortedKeys[i];
-				
+
 				if (!localTrackedAssets.contains(key)) {
 					var video = videoCache.get(key);
 					destroyVideo(video);
@@ -187,12 +179,12 @@ class Paths
 			return getSharedPath('mobile/$file');
 
 		var cacheKey = '$file-$type-$library-$modsAllowed';
-		
+
 		if (pathCache.exists(cacheKey)) {
 			cacheHits++;
 			return pathCache.get(cacheKey);
 		}
-		
+
 		cacheMisses++;
 		var resolvedPath:String;
 
@@ -213,7 +205,7 @@ class Paths
 		} else {
 			resolvedPath = getSharedPath(file);
 		}
-		
+
 		pathCache.set(cacheKey, resolvedPath);
 		return resolvedPath;
 	}
@@ -254,12 +246,12 @@ class Paths
 	{
 		return getPath('shaders/$key.frag', TEXT, library);
 	}
-	
+
 	inline static public function shaderVertex(key:String, ?library:String)
 	{
 		return getPath('shaders/$key.vert', TEXT, library);
 	}
-	
+
 	inline static public function lua(key:String, ?library:String)
 	{
 		return getPath('$key.lua', TEXT, library);
@@ -273,12 +265,12 @@ class Paths
 			cacheHits++;
 			return videoPaths.get(key);
 		}
-		
+
 		cacheMisses++;
 		var resolvedPath:String;
-		
+
 		resolvedPath = 'assets/videos/$key.$VIDEO_EXT';
-		
+
 		// Cache the resolved path
 		videoPaths.set(key, resolvedPath);
 		return resolvedPath;
@@ -288,17 +280,17 @@ class Paths
 	public static function cacheVideo(key:String, videoObject:Dynamic):Void
 	{
 		if (videoObject == null) return;
-		
+
 		// Update access time
 		videoAccessTimes.set(key, Date.now().getTime());
-		
+
 		// Check if we need to clean up cache
 		manageVideoCacheSize();
-		
+
 		// Cache the video object
 		videoCache.set(key, videoObject);
 		localTrackedAssets.push(key);
-		
+
 		trace('Cached video: $key');
 	}
 
@@ -309,11 +301,11 @@ class Paths
 			cacheMisses++;
 			return null;
 		}
-		
+
 		// Update access time for LRU
 		videoAccessTimes.set(key, Date.now().getTime());
 		cacheHits++;
-		
+
 		return videoCache.get(key);
 	}
 
@@ -326,7 +318,7 @@ class Paths
 			videoCache.remove(key);
 			videoAccessTimes.remove(key);
 			videoPaths.remove(key);
-			
+
 			// Remove from local tracked assets
 			if (localTrackedAssets.contains(key)) {
 				localTrackedAssets.remove(key);
@@ -374,7 +366,7 @@ class Paths
 	}
 
 	public static var currentTrackedAssets:Map<String, FlxGraphic> = [];
-	
+
 	static public function image(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxGraphic
 	{
 		var bitmap:BitmapData = null;
@@ -441,12 +433,12 @@ class Paths
 			bitmap = bitmapDataCache.get(key);
 			cacheHits++;
 		}
-		
+
 		if (bitmap == null)
 		{
 			cacheMisses++;
 			var file:String = getPath(key, IMAGE, parentFolder, true);
-			
+
 			if (OpenFlAssets.exists(file, IMAGE))
 				bitmap = OpenFlAssets.getBitmapData(file);
 
@@ -455,7 +447,7 @@ class Paths
 				trace('oh no its returning null NOOOO ($file)');
 				return null;
 			}
-			
+
 			// Cache the bitmap data
 			bitmapDataCache.set(key, bitmap);
 			manageCacheSize();
@@ -492,12 +484,12 @@ class Paths
 		for (key in bitmapDataCache.keys()) {
 			cacheSize++;
 		}
-		
+
 		if (cacheSize > maxCacheSize) {
 			var keysToRemove = [];
 			var count = 0;
 			var removeCount = Math.floor(maxCacheSize * 0.25);
-			
+
 			for (key in bitmapDataCache.keys()) {
 				if (count >= removeCount) break;
 				if (!localTrackedAssets.contains(key)) {
@@ -505,7 +497,7 @@ class Paths
 					count++;
 				}
 			}
-			
+
 			for (key in keysToRemove) {
 				var bitmap = bitmapDataCache.get(key);
 				if (bitmap != null) bitmap.dispose();
@@ -530,7 +522,7 @@ class Paths
 					return File.getContent(levelPath);
 			}
 		}
-		#end		
+		#end
 		var path:String = getPath(key, TEXT);
 		if(OpenFlAssets.exists(path, TEXT)) {
 			try {
@@ -540,7 +532,7 @@ class Paths
 				return null;
 			}
 		}
-		
+
 		//trace('Text file not found: $key (resolved path: $path)');
 		return null;
 	}
@@ -555,10 +547,6 @@ class Paths
 		if (graphic != null && graphic.bitmap != null && graphic.bitmap.__texture != null)
 			graphic.bitmap.__texture.dispose();
 		FlxG.bitmap.remove(graphic);
-			#if (linux || ios)
-			else if (FileSystem.exists(findFile(key)))
-				return true;
-			#end
 	}
 
 	public static function fileExists(key:String, type:AssetType, ?ignoreMods:Bool = false, ?library:String = null)
@@ -572,12 +560,12 @@ class Paths
 	static public function getAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var cacheKey = '$key-$library-$allowGPU';
-		
+
 		if (atlasCache.exists(cacheKey)) {
 			cacheHits++;
 			return atlasCache.get(cacheKey);
 		}
-		
+
 		cacheMisses++;
 		var useMod = false;
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
@@ -596,37 +584,37 @@ class Paths
 				atlas = FlxAtlasFrames.fromTexturePackerJson(imageLoaded, myJson);
 			}
 		}
-		
+
 		if (atlas == null) {
 			atlas = getPackerAtlas(key, library);
 		}
-		
+
 		// Cache the result
 		if (atlas != null) {
 			atlasCache.set(cacheKey, atlas);
 		}
-		
+
 		return atlas;
 	}
 
 	inline static public function getSparrowAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
-		
+
 		return FlxAtlasFrames.fromSparrow(imageLoaded, getPath('images/$key.xml', library));
 	}
 
 	inline static public function getPackerAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
-		
+
 		return FlxAtlasFrames.fromSpriteSheetPacker(imageLoaded, getPath('images/$key.txt', library));
 	}
 
 	inline static public function getAsepriteAtlas(key:String, ?library:String = null, ?allowGPU:Bool = true):FlxAtlasFrames
 	{
 		var imageLoaded:FlxGraphic = image(key, library, allowGPU);
-		
+
 		return FlxAtlasFrames.fromTexturePackerJson(imageLoaded, getPath('images/$key.json', library));
 	}
 
@@ -638,14 +626,14 @@ class Paths
 	}
 
 	public static var currentTrackedSounds:Map<String, Sound> = [];
-	
+
 	public static function returnSound(path:Null<String>, key:String, ?library:String):Sound {
-		
+
 		var gottenPath:String = '$key.$SOUND_EXT';
 		if(path != null) gottenPath = '$path/$gottenPath';
 		gottenPath = getPath(gottenPath, SOUND, library);
 		gottenPath = gottenPath.substring(gottenPath.indexOf(':') + 1, gottenPath.length);
-		
+
 		if(!currentTrackedSounds.exists(gottenPath))
 		{
 			var retKey:String = (path != null) ? '$path/$key' : key;
@@ -664,7 +652,7 @@ class Paths
 		var total = cacheHits + cacheMisses;
 		return total > 0 ? (cacheHits / total) * 100 : 0;
 	}
-	
+
 	public static function getCacheStats():{hits:Int, misses:Int, efficiency:Float, videoCacheSize:Int, videoCacheLimit:Int} {
 		return {
 			hits: cacheHits,
@@ -674,7 +662,7 @@ class Paths
 			videoCacheLimit: maxVideoCacheSize
 		};
 	}
-	
+
 	public static function resetCacheStats() {
 		cacheHits = 0;
 		cacheMisses = 0;
@@ -743,14 +731,14 @@ class Paths
 		var changedAnimJson = false;
 		var changedAtlasJson = false;
 		var changedImage = false;
-		
+
 		if(spriteJson != null)
 		{
 			changedAtlasJson = true;
 			spriteJson = File.getContent(spriteJson);
 		}
 
-		if(animationJson != null) 
+		if(animationJson != null)
 		{
 			changedAnimJson = true;
 			animationJson = File.getContent(animationJson);
