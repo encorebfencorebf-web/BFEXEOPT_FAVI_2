@@ -1,6 +1,7 @@
 package gameObjects.stages;
 
-#if !flash 
+import flixel.graphics.FlxGraphic;
+#if !flash
 import openfl.filters.ShaderFilter;
 #end
 
@@ -23,57 +24,49 @@ class DDStage extends BaseStage
 	var skipLerp:Float = 0.0;
 	var skipTmr:FlxTimer;
 
-	// Hardcoded Devilish Deal Icon Frames
 	public static var minnieIcon:HealthIcon;
 	public static var satanIcon:HealthIcon;
 	public static var satanIconPulse:HealthIcon;
-	public var iconPulseTween:FlxTween;
-	public var satanTween:FlxTween;
+	var pulseRate:Float = 0;
 
-	public static var redVignette:FlxRuntimeShader = new FlxRuntimeShader(Shaders.redFromAngryBirds, null, 120);
-	public static var dramaticCamMovement:FlxRuntimeShader = new FlxRuntimeShader(Shaders.cameraMovement, null, 150);
-	public static var chromNormalShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.aberrationDefault, null, 150);
-	public static var monitorFilter:FlxRuntimeShader = new FlxRuntimeShader(Shaders.monitorFilter, null, 140);
-	public static var monitorAberration:FlxRuntimeShader = new FlxRuntimeShader(Shaders.monitorAberration, null, 140);
-	public static var chromZoomShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.aberration, null, 150);
+	// shader ringan
+	var gameFX:LiteFX;
+	var hudFX:LiteFX;
+	var hudOn:Bool = false;
 
-	public var shaderAnim:Float = 0;
+	var warmSprites:Array<FlxSprite> = [];
+	var warmFrames:Int = 0;
 
-	// mode ringan untuk HP
-	var lite:Bool = #if mobile true #else false #end;
-	var hudChromOn:Bool = false;
+	function still(x:Float, y:Float, key:String, scroll:Float):FlxSprite
+	{
+		var s:FlxSprite = new FlxSprite(x, y).loadGraphic(Paths.image(PlayState.pathway + key));
+		s.scale.set(0.84, 0.84);
+		s.scrollFactor.set(scroll, scroll);
+		s.antialiasing = ClientPrefs.data.antialiasing;
+		s.active = false;
+		return s;
+	}
 
 	override function create()
-	{	
+	{
 		PlayState.isGreyscale = true;
 		devilishGaming = null;
 		episodeIntro = null;
 
-		bg = new FlxSprite(-600, 130).loadGraphic(Paths.image(PlayState.pathway + "sky"));
-		bg.scale.set(0.84, 0.84);
-		bg.scrollFactor.set(0.8, 0.8);
-		bg.active = false;
+		bg = still(-600, 130, "sky", 0.8);
 		add(bg);
 
 		whiteBG = new FlxSprite().makeGraphic(1, 1, 0xFFFFFFFF);
-		whiteBG.scale.set(FlxG.width*5, FlxG.height*5);
-		whiteBG.scrollFactor.set(0, 0);
+		whiteBG.scale.set(FlxG.width * 5, FlxG.height * 5);
+		whiteBG.scrollFactor.set();
 		whiteBG.screenCenter();
 		whiteBG.alpha = 0;
 		whiteBG.active = false;
 		add(whiteBG);
 
-		var buildings:FlxSprite = new FlxSprite(-600, 130).loadGraphic(Paths.image(PlayState.pathway + "back-buildings"));
-		buildings.scale.set(0.84, 0.84);
-		buildings.scrollFactor.set(0.9, 0.9);
-		buildings.active = false;
-		add(buildings);
+		add(still(-600, 130, "back-buildings", 0.9));
+		add(still(-600, 130, "alley_and_bench", 1));
 
-		var alley:FlxSprite = new FlxSprite(-600, 130).loadGraphic(Paths.image(PlayState.pathway + "alley_and_bench"));
-		alley.scale.set(0.84, 0.84);
-		alley.active = false;
-		add(alley);
-		
 		gradient = new FlxSprite().loadGraphic(Paths.image('favi/filters/gradient'));
 		gradient.cameras = [game.camOther];
 		gradient.screenCenter();
@@ -86,7 +79,6 @@ class DDStage extends BaseStage
 		lightingSound = new FlxSound();
 		FlxG.sound.list.add(lightingSound);
 
-		// suara petir dimuat di awal supaya tidak patah di tengah lagu
 		if (!ClientPrefs.data.lowQuality)
 			for (i in 1...4)
 				Paths.sound('lightning/Lightning' + i);
@@ -98,73 +90,63 @@ class DDStage extends BaseStage
 		{
 			var rain:FlxSprite = new FlxSprite(-600, 130);
 			rain.frames = Paths.getSparrowAtlas(PlayState.pathway + "Rain");
-			rain.animation.addByPrefix("crying bitch", "rain but the side", 30, true);
-			rain.scale.set(5.25, 5.25);  // [resize_psych]
+			rain.animation.addByPrefix("fall", "rain but the side", 30, true);
+			rain.scale.set(5.25, 5.25);
 			rain.scrollFactor.set(1.1, 1.1);
-			rain.animation.play("crying bitch");
+			rain.animation.play("fall");
 			rain.alpha = 0.5;
 			add(rain);
 		}
 
-		var fgWall:FlxSprite = new FlxSprite(-600, 290).loadGraphic(Paths.image(PlayState.pathway + "big-ass-wall"));
-		fgWall.scale.set(0.84, 0.84);
-		fgWall.scrollFactor.set(1.18, 1.18);
-		fgWall.active = false;
-		add(fgWall);
+		add(still(-600, 290, "big-ass-wall", 1.18));
 
 		game.dad.setColorTransform(-1, -1, -1, 1, 0, 0, 0, 0);
 		camGame.alpha = 0.001;
 		camHUD.alpha = 0.001;
 
-		//Icon bullshit
+		var iconY:Float = FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11);
+
 		minnieIcon = new HealthIcon('minnie', false, false, false, true);
-		minnieIcon.y = FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11) - 75;
+		minnieIcon.y = iconY - 75;
 		minnieIcon.animation.curAnim.curFrame = 2;
 
 		satanIcon = new HealthIcon('satanddNEW', true, false, true, false);
-		satanIcon.y = FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11) - 90;
+		satanIcon.y = iconY - 90;
 		satanIcon.animation.curAnim.curFrame = 0;
 
 		satanIconPulse = new HealthIcon('satan', true, false, true, true);
-		satanIconPulse.y = FlxG.height * (!ClientPrefs.data.downScroll ? 0.89 : 0.11) - 90;
+		satanIconPulse.y = iconY - 90;
 		satanIconPulse.animation.curAnim.curFrame = 1;
 		satanIconPulse.visible = false;
 
-		// muat gambar ikon kedua sekarang, supaya changeIcon nanti tidak patah
-		var preloadIcon:HealthIcon = new HealthIcon('satandd2NEW', true, false, true, false);
-		preloadIcon.destroy();
+		// muat ikon kedua sekarang supaya changeIcon nanti tidak patah
+		var secondIcon:HealthIcon = new HealthIcon('satandd2NEW', true, false, true, false);
+		for (icon in [minnieIcon, satanIcon, satanIconPulse, secondIcon])
+			warmUp(icon.graphic);
+		secondIcon.destroy();
+		warmFrames = 10;
 
-		//shit for shaders
 		if (ClientPrefs.data.shaders)
 		{
-			redVignette.setFloat('time', 0.0);
-			if (lite)
-			{
-				// HP: monitor + aberration digabung = 1 pass, HUD hanya saat efek terlihat
-				game.camGame.setFilters([new ShaderFilter(monitorAberration)]);
-				game.camHUD.setFilters([]);
-			}
-			else
-			{
-				if (!ClientPrefs.data.lowQuality)
-				{
-					game.camGame.setFilters([
-						new ShaderFilter(dramaticCamMovement),
-						new ShaderFilter(monitorFilter),
-						new ShaderFilter(chromZoomShader),
-						new ShaderFilter(chromNormalShader)
-					]);
-				}
-				else
-				{
-					game.camGame.setFilters([
-						new ShaderFilter(monitorFilter),
-						new ShaderFilter(chromNormalShader)
-					]);
-				}
-				game.camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
-			}
+			gameFX = new LiteFX(0.7, 0.08);
+			hudFX = new LiteFX();
+			camGame.setFilters([new ShaderFilter(gameFX)]);
+			camHUD.setFilters([new ShaderFilter(hudFX)]);
+			hudOn = true;
 		}
+	}
+
+	function warmUp(graphic:FlxGraphic)
+	{
+		if (graphic == null) return;
+		var s:FlxSprite = new FlxSprite().loadGraphic(graphic);
+		s.setGraphicSize(2, 2);
+		s.updateHitbox();
+		s.scrollFactor.set();
+		s.alpha = 0.01;
+		s.cameras = [game.camOther];
+		add(s);
+		warmSprites.push(s);
 	}
 
 	function setWindowTitle()
@@ -188,21 +170,23 @@ class DDStage extends BaseStage
 
 	function loadDevilVideo()
 	{
-		devilishGaming = new VideoSprite(false);
-		devilishGaming.load(Paths.video("devilishIntro"), [VideoSprite.muted]);
-		add(devilishGaming);
-		devilishGaming.cameras = [game.camVideo];
-		devilishGaming.play();
-		devilishGaming.visible = false;
+		var video:VideoSprite = new VideoSprite(false);
+		video.addCallback("onFormat", () -> LiteFX.fit(video));
+		video.load(Paths.video("devilishIntro"), [VideoSprite.muted]);
+		add(video);
+		video.cameras = [game.camVideo];
+		video.play();
+		video.visible = false;
+		devilishGaming = video;
 		game.camVideo.visible = true;
 		new FlxTimer().start(0.001, function(tmr:FlxTimer)
 		{
-			devilishGaming.pause();
-			devilishGaming.setVideoTime(0);
+			video.pause();
+			video.setVideoTime(0);
 		});
 	}
 
-	// dipakai saat video intro selesai ATAU dilewati, hanya jalan sekali
+	// dipakai saat video intro selesai atau dilewati, hanya jalan sekali
 	function finishIntro()
 	{
 		if (episodeIntro == null) return;
@@ -227,54 +211,47 @@ class DDStage extends BaseStage
 
 	function devilIntro()
 	{
-		if (isStoryMode && !seenCutscene)
-		{
-			camGame.visible = false;
-			episodeIntro = new VideoSprite(false);
-			episodeIntro.load(Paths.video('episodeStart'));
-			episodeIntro.cameras = [game.camVideo];
-			episodeIntro.play();
-			game.camVideo.visible = true;
-			add(episodeIntro);
-			episodeIntro.addCallback("onStart", () -> {
-				game.camVideo.visible = true;
-				if (episodeIntro != null) episodeIntro.visible = true;
-			});
-			episodeIntro.addCallback("onEnd", finishIntro);
-
-			var hint:String = #if mobile "Tap the screen to skip this cutscene." #else "Spam SPACE to skip this cutscene." #end;
-			skipSceneTxt = new FlxText(0, 25, 1280, hint);
-			skipSceneTxt.setFormat(Paths.font("MagicOwlFont.otf"), 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
-			skipSceneTxt.alpha = 0;
-			skipSceneTxt.cameras = [game.camVideo];
-			add(skipSceneTxt);
-
-			skipDial = new FlxPieDial(0, 0, 45, FlxColor.WHITE, 10, CIRCLE, true, 30);
-			skipDial.screenCenter();
-			skipDial.amount = 0.0;
-			skipDial.alpha = 0;
-			skipDial.cameras = [game.camVideo];
-			add(skipDial);
-		}
-		else
+		if (!isStoryMode || seenCutscene)
 		{
 			startCountdown();
 			loadDevilVideo();
+			return;
 		}
+
+		camGame.visible = false;
+		game.camVideo.visible = true;
+
+		var intro:VideoSprite = new VideoSprite(false);
+		intro.addCallback("onFormat", () -> LiteFX.fit(intro));
+		intro.addCallback("onStart", () -> intro.visible = true);
+		intro.addCallback("onEnd", finishIntro);
+		intro.load(Paths.video('episodeStart'));
+		intro.cameras = [game.camVideo];
+		add(intro);
+		intro.play();
+		episodeIntro = intro;
+
+		var hint:String = #if mobile "Tap the screen to skip this cutscene." #else "Spam SPACE to skip this cutscene." #end;
+		skipSceneTxt = new FlxText(0, 25, 1280, hint);
+		skipSceneTxt.setFormat(Paths.font("MagicOwlFont.otf"), 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
+		skipSceneTxt.alpha = 0;
+		skipSceneTxt.cameras = [game.camVideo];
+		add(skipSceneTxt);
+
+		skipDial = new FlxPieDial(0, 0, 45, FlxColor.WHITE, 10, CIRCLE, true, 30);
+		skipDial.screenCenter();
+		skipDial.amount = 0.0;
+		skipDial.alpha = 0;
+		skipDial.cameras = [game.camVideo];
+		add(skipDial);
 	}
 
+	// tanpa membuat tween baru tiap beat
 	function pulseIcons(strength:Float)
 	{
-		if (iconPulseTween != null)
-			iconPulseTween.cancel();
-		if (satanTween != null)
-			satanTween.cancel();
-
 		satanIconPulse.alpha = strength;
 		satanIcon.alpha = 1 - strength;
-
-		iconPulseTween = FlxTween.tween(satanIconPulse, {alpha: 0}, 0.65, {onComplete: function(twn:FlxTween) { iconPulseTween = null; }});
-		satanTween = FlxTween.tween(satanIcon, {alpha: 1}, 0.65, {onComplete: function(twn:FlxTween) { satanTween = null; }});
+		pulseRate = strength / 0.65;
 	}
 
 	function fadeGradient(target:Float, time:Float)
@@ -286,7 +263,6 @@ class DDStage extends BaseStage
 
 	override function beatHit()
 	{
-		// tween gradient cukup dibuat sekali per target, tidak tiap beat
 		if (curBeat >= 64 && curBeat < 95 && gradientTarget != 0.3)
 			fadeGradient(0.3, 2);
 		if (curBeat >= 96 && curBeat < 111 && gradientTarget != 0.6)
@@ -297,7 +273,6 @@ class DDStage extends BaseStage
 		else if (curBeat >= 96 && curBeat <= 111) pulseIcons(0.5);
 		else if (curBeat >= 112 && curBeat <= 130) pulseIcons(0.75);
 
-		//Cool thunderstorm thing cuz it rains like crazy in Devilish Deal
 		if (!ClientPrefs.data.lowQuality && curBeat >= 32 && curBeat <= 128 && FlxG.random.bool(5))
 		{
 			lightingSound.loadEmbedded(Paths.soundRandom('lightning/Lightning', 1, 3));
@@ -307,7 +282,7 @@ class DDStage extends BaseStage
 			whiteBG.alpha = 0.75;
 			lightTween = FlxTween.tween(whiteBG, {alpha: 0}, FlxG.random.float(1, 3), {ease: FlxEase.circOut});
 		}
-		
+
 		minnieIcon.scale.set(1.2, 1.2);
 		minnieIcon.updateHitbox();
 
@@ -315,17 +290,16 @@ class DDStage extends BaseStage
 		satanIconPulse.updateHitbox();
 	}
 
-	// For events
 	override function eventCalled(eventName:String, value1:String, value2:String, flValue1:Null<Float>, flValue2:Null<Float>, strumTime:Float)
 	{
-		switch(eventName)
+		switch (eventName)
 		{
 			case 'Change Screen Dimming':
-				var triggerInfo:Array<String> = value1.split(',');
-				fadeGradient(Std.parseFloat(triggerInfo[0]), Std.parseFloat(triggerInfo[1]));
+				var info:Array<String> = value1.split(',');
+				fadeGradient(Std.parseFloat(info[0]), Std.parseFloat(info[1]));
+
 			case 'Devilish Events':
-				var eventData:Float = Std.parseFloat(value1);
-				switch (eventData)
+				switch (Std.int(Std.parseFloat(value1)))
 				{
 					case 1:
 						if (devilishGaming != null)
@@ -343,9 +317,9 @@ class DDStage extends BaseStage
 					case 2:
 						FlxTween.tween(game.dad.colorTransform, {redMultiplier: 1, blueMultiplier: 1, greenMultiplier: 1}, 2, {ease: FlxEase.circInOut});
 				}
+
 			case 'Icon Handler':
-				var eventData:Float = Std.parseFloat(value1);
-				switch (eventData)
+				switch (Std.int(Std.parseFloat(value1)))
 				{
 					case 1: satanIcon.changeIcon('satandd2NEW', false, true, false);
 					case 2: minnieIcon.animation.curAnim.curFrame = 1;
@@ -366,67 +340,79 @@ class DDStage extends BaseStage
 					case 7:
 						FlxTween.tween(game.dad.colorTransform, {redMultiplier: 1, blueMultiplier: 1, greenMultiplier: 1}, 2, {ease: FlxEase.circInOut});
 				}
+
 			case 'Tween Chromatic Abberation':
-				var triggerInfo:Array<String> = value2.split(',');
+				var info:Array<String> = value2.split(',');
 				if (ClientPrefs.data.shaders)
 				{
 					switch (value1.toLowerCase())
 					{
 						case 'tween':
-							if (game.chromTween != null)
-								game.chromTween.cancel();
-
-							game.chromEffect = Std.parseFloat(triggerInfo[0]);
-
-							game.chromTween = FlxTween.tween(game, {chromEffect: 0.0001}, Std.parseFloat(triggerInfo[1]), {
-								ease: FlxEase.sineOut,
-								onComplete: function(twn:FlxTween) { game.chromTween = null; }
-							});
+							game.chromEffect = Std.parseFloat(info[0]);
+							chromTo(0.0001, Std.parseFloat(info[1]));
 						case 'zoom':
-							if (game.chromTween != null)
-								game.chromTween.cancel();
-
-							game.chromTween = FlxTween.tween(game, {chromEffect: Std.parseFloat(triggerInfo[0])}, Std.parseFloat(triggerInfo[1]), {
-								ease: FlxEase.sineOut,
-								onComplete: function(twn:FlxTween) { game.chromTween = null; }
-							});
+							chromTo(Std.parseFloat(info[0]), Std.parseFloat(info[1]));
 						case 'set':
-							game.chromEffect = Std.parseFloat(triggerInfo[0]);
+							game.chromEffect = Std.parseFloat(info[0]);
 					}
 				}
 		}
 	}
 
-	// Substates for pausing/resuming tweens and timers
+	function chromTo(value:Float, time:Float)
+	{
+		if (game.chromTween != null) game.chromTween.cancel();
+		game.chromTween = FlxTween.tween(game, {chromEffect: value}, time, {
+			ease: FlxEase.sineOut,
+			onComplete: function(_) game.chromTween = null
+		});
+	}
+
+	function setVideosPaused(pause:Bool)
+	{
+		for (v in [devilishGaming, episodeIntro])
+			if (v != null && v.visible)
+			{
+				if (pause) v.pause();
+				else v.resume();
+			}
+	}
+
 	override function closeSubState()
 	{
-		if(paused)
-		{
-			if (devilishGaming != null && devilishGaming.visible)
-				devilishGaming.resume();
-			if (episodeIntro != null && episodeIntro.visible)
-				episodeIntro.resume();
-		}
+		if (paused) setVideosPaused(false);
 	}
 
 	override function openSubState(SubState:flixel.FlxSubState)
 	{
-		if(paused)
-		{
-			if (devilishGaming != null && devilishGaming.visible)
-				devilishGaming.pause();
-			if (episodeIntro != null && episodeIntro.visible)
-				episodeIntro.pause();
-		}
+		if (paused) setVideosPaused(true);
+	}
+
+	override public function onFocus():Void
+	{
+		if (FlxG.autoPause && !paused) setVideosPaused(false);
+	}
+
+	override public function onFocusLost():Void
+	{
+		if (FlxG.autoPause) setVideosPaused(true);
 	}
 
 	override function update(elapsed:Float)
 	{
-		shaderAnim = Conductor.songPosition / 1000;
+		if (warmFrames > 0 && --warmFrames == 0)
+		{
+			for (s in warmSprites)
+			{
+				remove(s);
+				s.destroy();
+			}
+			warmSprites = [];
+		}
 
-		game.boyfriend.setPosition(1265, 870);  // [resize_psych] boyfriend (770,450) minnie(+495,420)
+		game.boyfriend.setPosition(1265, 870);
 		game.dad.setPosition(1660, 120);
-		game.gf.visible = false;
+		if (game.gf != null) game.gf.visible = false;
 
 		var t:Float = CoolUtil.boundTo(1 - (elapsed * 9 * game.playbackRate), 0, 1);
 		for (icon in [minnieIcon, satanIconPulse])
@@ -436,87 +422,65 @@ class DDStage extends BaseStage
 			icon.updateHitbox();
 		}
 
+		if (pulseRate > 0)
+		{
+			satanIconPulse.alpha = Math.max(0, satanIconPulse.alpha - pulseRate * elapsed);
+			satanIcon.alpha = 1 - satanIconPulse.alpha;
+			if (satanIconPulse.alpha <= 0) pulseRate = 0;
+		}
+
 		super.update(elapsed);
 
-		if (ClientPrefs.data.shaders)
-		{
-			var offset:Float = game.chromEffect / 70;
-			if (lite)
-			{
-				monitorAberration.setFloat('rOffset', offset);
-				monitorAberration.setFloat('bOffset', -offset);
-				chromNormalShader.setFloat('rOffset', offset);
-				chromNormalShader.setFloat('bOffset', -offset);
-
-				var wantHud:Bool = game.chromEffect > 0.02;
-				if (wantHud != hudChromOn)
-				{
-					hudChromOn = wantHud;
-					game.camHUD.setFilters(wantHud ? [new ShaderFilter(chromNormalShader)] : []);
-				}
-			}
-			else
-			{
-				chromZoomShader.setFloat('aberration', game.chromEffect);
-				chromZoomShader.setFloat('effectTime', game.chromEffect);
-				chromNormalShader.setFloat('rOffset', offset);
-				chromNormalShader.setFloat('bOffset', -offset);
-				dramaticCamMovement.setFloat('time', shaderAnim);
-			}
-		}
-
-		//Cutscene stuff
-		if (episodeIntro != null && skipDial != null)
-		{
-			var pressed:Bool = FlxG.keys.justPressed.SPACE;
-			#if mobile
-			for (touch in FlxG.touches.list)
-				if (touch.justPressed) pressed = true;
-			#end
-
-			if (pressed)
-			{
-				if (skipTmr != null)
-					skipTmr.cancel();
-
-				skipTmr = new FlxTimer().start(2.5, function(tmr) {
-					skipLerp = 0.0;
-					skipDial.amount = 0;
-				});
-				skipLerp = 1.0;
-				skipDial.amount += #if mobile 0.25 #else 0.1 #end;
-			}
-
-			for (skipper in [skipSceneTxt, skipDial])
-				skipper.alpha = FlxMath.lerp(skipLerp, skipper.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
-
-			if (skipDial.amount >= 1)
-			{
-				if (skipTmr != null) skipTmr.cancel();
-				finishIntro();
-			}
-		}
+		updateShader();
+		updateSkip(elapsed);
 	}
 
-	override public function onFocus():Void 
+	function updateShader()
 	{
-		if (FlxG.autoPause)
+		if (gameFX == null) return;
+
+		var offset:Float = game.chromEffect / 70;
+		gameFX.setFloat('uChrom', offset);
+
+		if (warmFrames > 0) return;
+
+		var wantHud:Bool = game.chromEffect > (hudOn ? 0.015 : 0.03);
+		if (wantHud != hudOn)
 		{
-			if (devilishGaming != null && devilishGaming.visible)
-				devilishGaming.resume();
-			if (episodeIntro != null && episodeIntro.visible)
-				episodeIntro.resume();
+			hudOn = wantHud;
+			camHUD.setFilters(wantHud ? [new ShaderFilter(hudFX)] : []);
 		}
+		if (hudOn) hudFX.setFloat('uChrom', offset);
 	}
 
-	override public function onFocusLost():Void 
+	function updateSkip(elapsed:Float)
 	{
-		if (FlxG.autoPause)
+		if (episodeIntro == null || skipDial == null) return;
+
+		var pressed:Bool = FlxG.keys.justPressed.SPACE;
+		#if mobile
+		for (touch in FlxG.touches.list)
+			if (touch.justPressed) pressed = true;
+		#end
+
+		if (pressed)
 		{
-			if (devilishGaming != null && devilishGaming.visible)
-				devilishGaming.pause();
-			if (episodeIntro != null && episodeIntro.visible)
-				episodeIntro.pause();
+			if (skipTmr != null) skipTmr.cancel();
+			skipTmr = new FlxTimer().start(2.5, function(tmr) {
+				skipLerp = 0.0;
+				skipDial.amount = 0;
+			});
+			skipLerp = 1.0;
+			skipDial.amount += #if mobile 0.25 #else 0.1 #end;
+		}
+
+		for (skipper in [skipSceneTxt, skipDial])
+			skipper.alpha = FlxMath.lerp(skipLerp, skipper.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
+
+		if (skipDial.amount >= 1)
+		{
+			if (skipTmr != null) skipTmr.cancel();
+			finishIntro();
 		}
 	}
 }
