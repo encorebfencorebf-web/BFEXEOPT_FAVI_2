@@ -26,6 +26,8 @@ import flixel.input.FlxInput;
 import flixel.input.FlxPointer;
 import flixel.input.IFlxInput;
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
+import mobile.backend.TouchFix;
+import mobile.backend.TouchFix.FixTouch;
 #if mac
 import flixel.input.mouse.FlxMouseButton;
 #end
@@ -307,6 +309,18 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 
 		for (camera in cameras)
 		{
+			#if (mobile && !mac)
+			// Jalur utama di HP: sentuhan dibaca langsung dari Lime (lihat TouchFix),
+			// sehingga tidak ikut bergeser kalau pembacaan sentuhan Flixel meleset.
+			if (TouchFix.working)
+			{
+				for (fixed in TouchFix.list)
+					if (checkFixed(fixed, camera))
+						overlap = true;
+				continue;
+			}
+			#end
+
 			#if mac
 			var button = FlxMouseButton.getByID(FlxMouseButtonID.LEFT);
 			if (checkInput(FlxG.mouse, button, button.justPressedPosition, camera))
@@ -318,6 +332,18 @@ class TypedTouchButton<T:FlxSprite> extends FlxSprite implements IFlxInput
 		}
 
 		return overlap;
+	}
+
+	function checkFixed(touch:FixTouch, camera:FlxCamera):Bool
+	{
+		touch.getWorldPosition(camera, _point);
+		if (overlapsPoint(_point, true, camera))
+		{
+			updateStatus(touch);
+			return true;
+		}
+
+		return false;
 	}
 
 	function checkInput(pointer:FlxPointer, input:IFlxInput, justPressedPosition:FlxPoint, camera:FlxCamera):Bool
