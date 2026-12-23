@@ -35,25 +35,20 @@ typedef NoteSplashData = {
 
 class Note extends FlxSkewedSprite
 {
-	public var extraData:Map<String,Dynamic> = [];
+	// Map baru dibuat hanya kalau ada yang memakainya
+	@:isVar public var extraData(get, default):Map<String,Dynamic> = null;
 
-	public static var quants:Array<Int> = [
-		4,
-		8,
-		12,
-		16,
-		20,
-		24,
-		32,
-		48,
-		64,
-		96,
-		192
-	];
+	function get_extraData():Map<String,Dynamic>
+	{
+		if (extraData == null) extraData = new Map<String,Dynamic>();
+		return extraData;
+	}
+
+	public static var quants:Array<Int> = [4, 8, 12, 16, 20, 24, 32, 48, 64, 96, 192];
 	public var quant:Int = 4;
 
-	//Note Color Stuff
-	public var arrowRGBQuants:Array<Array<FlxColor>> = [
+	// Tabel warna: static, dibuat sekali untuk semua note
+	public static var arrowRGBQuants:Array<Array<FlxColor>> = [
 		[0xFFF9393F, 0xFFFFFFFF, 0xFF651038],
 		[0xFF00FFFF, 0xFFFFFFFF, 0xFF1542B7],
 		[0xFFC24B99, 0xFFFFFFFF, 0xFF3C1F56],
@@ -67,7 +62,7 @@ class Note extends FlxSkewedSprite
 		[0xFFbab86c, 0xFFFFFFFF, 0xff505a1f]
 	];
 
-	public var arrowRGBQuantsMania:Array<Array<FlxColor>> = [
+	public static var arrowRGBQuantsMania:Array<Array<FlxColor>> = [
 		[0xFFFFC1C3, 0xFFFFFFFF, 0xFFFFFFFF],
 		[0xFFDAFFFF, 0xFFFFFFFF, 0xFFFFFFFF],
 		[0xFFFFD2EF, 0xFFFFFFFF, 0xFFFFFFFF],
@@ -81,7 +76,7 @@ class Note extends FlxSkewedSprite
 		[0xffe9e7bb, 0xFFFFFFFF, 0xFFFFFFFF]
 	];
 
-	public var arrowRGBQuantsMercy:Array<Array<FlxColor>> = [
+	public static var arrowRGBQuantsMercy:Array<Array<FlxColor>> = [
 		[0xFFFDD577, 0xFFFEEECA, 0xFF6F4F0D],
 		[0xFFFFF7E6, 0xFFFFFFFF, 0xFFEAA005],
 		[0xFFFCFAF6, 0xFFFFFFFF, 0xFFA58C57],
@@ -95,7 +90,7 @@ class Note extends FlxSkewedSprite
 		[0xFF69562B, 0xFFA88843, 0xFF000000]
 	];
 
-	public var arrowRGBQuantsGreyscale:Array<Array<FlxColor>> = [
+	public static var arrowRGBQuantsGreyscale:Array<Array<FlxColor>> = [
 		[0xFF737373, 0xFFFFFFFF, 0xFF2E2E2E],
 		[0xFFB3B3B3, 0xFFFFFFFF, 0xFF424242],
 		[0xFF777777, 0xFFFFFFFF, 0xFF2E2E2E],
@@ -109,7 +104,7 @@ class Note extends FlxSkewedSprite
 		[0xFFB0B0B0, 0xFFFFFFFF, 0xff505050]
 	];
 
-	public var arrowRGBSatanQuants:Array<Array<FlxColor>> = [
+	public static var arrowRGBSatanQuants:Array<Array<FlxColor>> = [
 		[0xFFC40F0F, 0xFFDF7373, 0xFF7F1A1A],
 		[0xFF9B1212, 0xFF9B3838, 0xFF6C0A0A],
 		[0xFF792222, 0xFFA54242, 0xFF561414],
@@ -123,7 +118,7 @@ class Note extends FlxSkewedSprite
 		[0xff562222, 0xFF643C3C, 0xff1c0707]
 	];
 
-	public var arrowRGBQuantsError:Array<Array<FlxColor>> = [
+	public static var arrowRGBQuantsError:Array<Array<FlxColor>> = [
 		[0xFFF9393F, 0xFF201111, 0xFF180C12],
 		[0xFF00FFFF, 0xFF161D1D, 0xFF0A0C13],
 		[0xFFC24B99, 0xFF1A131B, 0xFF0D0911],
@@ -137,14 +132,14 @@ class Note extends FlxSkewedSprite
 		[0xFFbab86c, 0xFF1B1B15, 0xff0b0c05]
 	];
 
-	public var arrowRGBGreyscale:Array<Array<FlxColor>> = [
+	public static var arrowRGBGreyscale:Array<Array<FlxColor>> = [
 		[0xFF505050, 0xFFFFFFFF, 0xFF1B1B1B],
 		[0xFF747474, 0xFFFFFFFF, 0xFF353535],
 		[0xFFA2A2A2, 0xFFFFFFFF, 0xFF424242],
 		[0xFF1D1D1D, 0xFFFFFFFF, 0xFF000000]
 	];
 
-	public var arrowRGBNewError:Array<Array<FlxColor>> = [
+	public static var arrowRGBNewError:Array<Array<FlxColor>> = [
 		[0xD8F01111, 0xFF271818, 0xFF140D0D],
 		[0xFF00FFFF, 0x1C2525, 0x090E0D],
 		[0xD89E11F0, 0xFF241827, 0xFF120D14],
@@ -153,7 +148,7 @@ class Note extends FlxSkewedSprite
 		[0xFFFF00DD, 0x251C22, 0x0E090D]
 	];
 
-	public var arrowRGBOldError:Array<Array<FlxColor>> = [
+	public static var arrowRGBOldError:Array<Array<FlxColor>> = [
 		[0xD8F01111, 0xFF271818, 0xFF140D0D],
 		[0xFF00FFFF, 0x1C2525, 0x090E0D],
 		[0xD8F01111, 0xFF271818, 0xFF140D0D],
@@ -161,7 +156,7 @@ class Note extends FlxSkewedSprite
 	];
 
 	public var mesh:modcharting.SustainStrip = null;
-  	public var z:Float = 0;
+	public var z:Float = 0;
 
 	public var strumTime:Float = 0;
 	public var mustPress:Bool = false;
@@ -205,9 +200,8 @@ class Note extends FlxSkewedSprite
 
 	public static var SUSTAIN_SIZE:Int = 44;
 	public static var swagWidth:Float = 160 * 0.7;
-	
+
 	public static var colArray:Array<String> = ['purple', 'blue', 'green', 'red'];
-	private var pixelInt:Array<Int> = [0, 1, 2, 3];
 
 	public static var defaultNoteSkin(default, never):String = "faviNotes/NOTE_assets-DEFAULT";
 
@@ -265,7 +259,6 @@ class Note extends FlxSkewedSprite
 	private function set_multSpeed(value:Float):Float {
 		resizeByRatio(value / multSpeed);
 		multSpeed = value;
-		//trace('fuck cock');
 		return value;
 	}
 
@@ -284,6 +277,17 @@ class Note extends FlxSkewedSprite
 			reloadNote();
 		}
 		return value;
+	}
+
+	// pasang warna ke shader note
+	function applyRGB(arr:Array<FlxColor>)
+	{
+		if (noteData > -1 && noteData <= arr.length)
+		{
+			rgbShader.r = arr[0];
+			rgbShader.g = arr[1];
+			rgbShader.b = arr[2];
+		}
 	}
 
 	public function defaultRGB()
@@ -309,12 +313,30 @@ class Note extends FlxSkewedSprite
 			}
 		}
 
-		if (noteData > -1 && noteData <= arr.length)
+		applyRGB(arr);
+	}
+
+	function setupErrorNote()
+	{
+		var arr:Array<FlxColor>;
+
+		if (PlayState.SONG.song == "Malfunction Legacy")
 		{
-			rgbShader.r = arr[0];
-			rgbShader.g = arr[1];
-			rgbShader.b = arr[2];
+			reloadNote('faviNotes/ERRORNOTE_assets');
+			arr = arrowRGBOldError[noteData];
 		}
+		else
+		{
+			reloadNote('faviNotes/ERROR_NOTE');
+			arr = arrowRGBNewError[FlxG.random.int(0, 5)];
+		}
+
+		customSkinnedNote = true;
+
+		if (ClientPrefs.data.quantization)
+			arr = arrowRGBQuantsError[quants.indexOf(quant)];
+
+		applyRGB(arr);
 	}
 
 	private function set_noteType(value:String):String {
@@ -337,25 +359,9 @@ class Note extends FlxSkewedSprite
 				case 'Evilrett Alt Skin 3':
 					reloadNote('faviNotes/NOTE_assets-SATAN');
 					customSkinnedNote = true;
-					var arr:Array<FlxColor> = [0xFFBF8282, 0xFFF49999, 0xFFA74141];
-
-					if (ClientPrefs.data.quantization)
-					{
-						var idx = quants.indexOf(quant);
-						arr = arrowRGBSatanQuants[idx];
-					}
-
-					if (noteData > -1 && noteData <= arr.length)
-					{
-						rgbShader.r = arr[0];
-						rgbShader.g = arr[1];
-						rgbShader.b = arr[2];
-					}
+					applyRGB(ClientPrefs.data.quantization ? arrowRGBSatanQuants[quants.indexOf(quant)] : [0xFFBF8282, 0xFFF49999, 0xFFA74141]);
 				case 'Hurt Note':
 					ignoreNote = mustPress;
-					//reloadNote('HURTNOTE_assets');
-					//this used to change the note texture to HURTNOTE_assets.png,
-					//but i've changed it to something more optimized with the implementation of RGBPalette:
 
 					// note colors
 					rgbShader.r = 0xFF101010;
@@ -375,35 +381,7 @@ class Note extends FlxSkewedSprite
 					hitsoundChartEditor = false;
 				case 'Error Note':
 					ignoreNote = mustPress;
-					var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[noteData];
-
-					if (PlayState.SONG.song == "Malfunction Legacy")
-					{
-						reloadNote('faviNotes/ERRORNOTE_assets');
-						arr = arrowRGBOldError[noteData];
-					}
-					else
-					{
-						reloadNote('faviNotes/ERROR_NOTE');
-						var randomInt:Int = FlxG.random.int(0, 5);
-						arr = arrowRGBNewError[randomInt];
-					}
-
-					customSkinnedNote = true;
-
-					if (ClientPrefs.data.quantization)
-					{
-						var idx = quants.indexOf(quant);
-						arr = arrowRGBQuantsError[idx];
-					}
-
-					if (noteData > -1 && noteData <= arr.length)
-					{
-						rgbShader.r = arr[0];
-						rgbShader.g = arr[1];
-						rgbShader.b = arr[2];
-					}
-
+					setupErrorNote();
 					lowPriority = true;
 				case 'Alt Animation':
 					animSuffix = '-alt';
@@ -417,37 +395,8 @@ class Note extends FlxSkewedSprite
 					noMissAnimation = true;
 					hitCausesMiss = false;
 					ignoreNote = true;
-
 				case 'Mal Must Miss These (Error Edition)':
-					var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[noteData];
-
-					if (PlayState.SONG.song == "Malfunction Legacy")
-					{
-						reloadNote('faviNotes/ERRORNOTE_assets');
-						arr = arrowRGBOldError[noteData];
-					}
-					else
-					{
-						reloadNote('faviNotes/ERROR_NOTE');
-						var randomInt:Int = FlxG.random.int(0, 5);
-						arr = arrowRGBNewError[randomInt];
-					}
-
-					customSkinnedNote = true;
-
-					if (ClientPrefs.data.quantization)
-					{
-						var idx = quants.indexOf(quant);
-						arr = arrowRGBQuantsError[idx];
-					}
-
-					if (noteData > -1 && noteData <= arr.length)
-					{
-						rgbShader.r = arr[0];
-						rgbShader.g = arr[1];
-						rgbShader.b = arr[2];
-					}
-					
+					setupErrorNote();
 					noAnimation = true;
 					noMissAnimation = true;
 					hitCausesMiss = false;
@@ -464,6 +413,7 @@ class Note extends FlxSkewedSprite
 	{
 		super();
 
+		moves = false; // posisi note diatur manual, fisika tidak perlu dihitung
 		animation = new PsychAnimationController(this);
 
 		if (prevNote == null)
@@ -475,11 +425,10 @@ class Note extends FlxSkewedSprite
 		this.inSettings = inSettings;
 
 		if (ClientPrefs.data.quantization){
-			var beat = Conductor.getBeatInMeasure(strumTime);
 			if(prevNote!=null && isSustainNote)
 				quant = prevNote.quant;
 			else
-				quant = getQuant(beat);
+				quant = getQuant(Conductor.getBeatInMeasure(strumTime));
 		}
 
 		x += (ClientPrefs.data.middleScroll ? PlayState.STRUM_X_MIDDLESCROLL : PlayState.STRUM_X) + 50;
@@ -495,16 +444,11 @@ class Note extends FlxSkewedSprite
 
 			rgbShader = new RGBShaderReference(this, initializeGlobalRGBShader(noteData));
 			if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) rgbShader.enabled = false;
-			
-			x += swagWidth * (noteData);
-			if(!isSustainNote && noteData > -1 && noteData < 4) { //Doing this 'if' check to fix the warnings on Senpai songs
-				var animToPlay:String = '';
-				animToPlay = colArray[noteData % 4];
-				animation.play(animToPlay + 'Scroll');
-			}
-		}
 
-		// trace(prevNote);
+			x += swagWidth * (noteData);
+			if(!isSustainNote && noteData < 4)
+				animation.play(colArray[noteData % 4] + 'Scroll');
+		}
 
 		if(prevNote!=null)
 			prevNote.nextNote = this;
@@ -543,7 +487,6 @@ class Note extends FlxSkewedSprite
 					prevNote.scale.y *= (6 / height); //Auto adjust note size
 				}
 				prevNote.updateHitbox();
-				// prevNote.setGraphicSize();
 			}
 
 			if(PlayState.isPixelStage) {
@@ -673,7 +616,8 @@ class Note extends FlxSkewedSprite
 				offsetX -= _lastNoteOffX;
 			}
 		} else {
-			frames = Paths.getSparrowAtlas((inSettings ? "faviNotes/NOTE_assets-DEFAULT" : skin));
+			// atlas dari cache Paths, tidak diproses ulang untuk tiap note
+			frames = Paths.getAtlas((inSettings ? "faviNotes/NOTE_assets-DEFAULT" : skin));
 			loadNoteAnims();
 			antialiasing = ClientPrefs.data.antialiasing;
 			if(!isSustainNote)
@@ -703,7 +647,7 @@ class Note extends FlxSkewedSprite
 	function loadNoteAnims() {
 		if (isSustainNote)
 		{
-			attemptToAddAnimationByPrefix('purpleholdend', 'pruple end hold', 24, true); // this fixes some retarded typo from the original note .FLA
+			if (noteData == 0) attemptToAddAnimationByPrefix('purpleholdend', 'pruple end hold', 24, true); // this fixes some retarded typo from the original note .FLA
 			animation.addByPrefix(colArray[noteData] + 'holdend', colArray[noteData] + ' hold end', 24, true);
 			animation.addByPrefix(colArray[noteData] + 'hold', colArray[noteData] + ' hold piece', 24, true);
 		}
@@ -738,11 +682,8 @@ class Note extends FlxSkewedSprite
 		if (mustPress)
 		{
 			// ok river
-			if (strumTime > Conductor.songPosition - (Conductor.safeZoneOffset * lateHitMult)
-				&& strumTime < Conductor.songPosition + (Conductor.safeZoneOffset * earlyHitMult))
-				canBeHit = true;
-			else
-				canBeHit = false;
+			canBeHit = (strumTime > Conductor.songPosition - (Conductor.safeZoneOffset * lateHitMult)
+				&& strumTime < Conductor.songPosition + (Conductor.safeZoneOffset * earlyHitMult));
 
 			if (strumTime < Conductor.songPosition - Conductor.safeZoneOffset && !wasGoodHit)
 				tooLate = true;
