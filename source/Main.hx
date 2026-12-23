@@ -161,6 +161,8 @@ class Main extends Sprite
 		FlxG.scaleMode = new MobileScaleMode();
 		// perbaikan sentuhan yang bergeser: jaga lebar/tinggi jendela Lime tetap sama dengan stage
 		Lib.current.stage.addEventListener(Event.ENTER_FRAME, syncWindowSize);
+		// baca sentuhan langsung dari Lime, supaya tombol tidak bergantung pada pembacaan sentuhan Flixel
+		mobile.backend.TouchFix.init();
 		#end
 
 		// shader coords fix
