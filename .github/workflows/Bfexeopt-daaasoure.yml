@@ -1,12 +1,103 @@
-name: Ambil Kode
-on: workflow_dispatch
+name: Optimasi Shader
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
 jobs:
-  zip:
+  opt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: zip -r kode.zip source assets Project.xml -i '*.hx' '*.frag' '*.vert' '*.lua' '*.hxs' '*.json' 'Project.xml'
-      - uses: actions/upload-artifact@v4
-        with:
-          name: kode
-          path: kode.zip
+
+      - name: Jalankan optimasi
+        run: |
+          python3 - <<'PY'
+          import os, re
+
+          lapor = []
+          S = 'source/backend/embeddedFiles/Shaders.hx'
+          L = 'source/backend/embeddedFiles/LegacyShaders.hx'
+
+          def baca(p): return open(p, encoding='utf-8', newline='').read()
+          def tulis(p, s): open(p, 'w', encoding='utf-8', newline='').write(s)
+
+          def ubah(path, nama, pasangan, ket):
+              """Ubah hanya di dalam satu shader; semua pola harus ketemu tepat sekali."""
+              s = baca(path)
+              m = re.search(r'\bvar\s+' + nama + r'\b', s)
+              if not m:
+                  return lapor.append(f'DILEWATI {nama}: tidak ditemukan')
+              n = re.search(r'\bvar\s+\w+\s*=', s[m.end():])
+              akhir = m.end() + n.start() if n else len(s)
+              blok = s[m.start():akhir]
+              for rx, baru in pasangan:
+                  blok, k = re.subn(rx, baru, blok)
+                  if k != 1:
+                      return lapor.append(f'DILEWATI {nama}: pola "{rx}" cocok {k} kali')
+              tulis(path, s[:m.start()] + blok + s[akhir:])
+              lapor.append(f'OK {nama}: {ket}')
+
+          tilt = [(r'const float stepSize\s*=\s*0\.004;', 'const float stepSize    = 0.006;'),
+                  (r'const float steps\s*=\s*3\.0;', 'const float steps       = 2.0;')]
+          ubah(S, 'tiltShift', tilt, 'blur 9 -> 4 sampel')
+          ubah(L, 'tiltshift', tilt, 'blur 9 -> 4 sampel')
+          ubah(S, 'bloom', [(r'float Directions = 20\.0;', 'float Directions = 8.0;'),
+                            (r'float Quality = 20\.0;', 'float Quality = 4.0;'),
+                            (r'Color /= \(dim \* Quality\) \* Directions - 15\.0;',
+                             'Color /= ((dim * 20.0) * 20.0 - 15.0) * 33.0 / 401.0;')], 'sekitar 400 -> 32 sampel')
+          ubah(S, 'bloom_alt', [(r'float Directions = 30\.0;', 'float Directions = 8.0;'),
+                                (r'float Quality = 6\.0;', 'float Quality = 3.0;'),
+                                (r'color /= \(1\.0 \* Quality\) \* Directions - 15\.0;',
+                                 'color /= 165.0 * 25.0 / 181.0;')], 'sekitar 180 -> 24 sampel')
+          ubah(S, 'blessBlur', [(r'float Directions = 16\.0;', 'float Directions = 8.0;'),
+                                (r'float Quality = 3\.0;', 'float Quality = 2.0;'),
+                                (r'Color /= Quality \* Directions - 15\.0;', 'Color /= 33.0 * 17.0 / 49.0;')],
+               '48 -> 16 sampel')
+          ubah(S, 'theBlurOf87', [(r'const int samples = 20;', 'const int samples = 8;'),
+                                  (r'vec2 ps = vec2\(1\.0\) / iResolution\.xy;', 'vec2 ps = vec2(2.5) / iResolution.xy;')],
+               'sampel blur dikurangi sekitar 80%')
+          ubah(S, 'vhsFilter', [(r'for\(int i=1;i<9;i\+\+\)', 'for(int i=1;i<4;i++)')], 'noise 8 -> 3 lapis')
+
+          # akhiran f tidak dikenal GLSL di HP
+          for root, _, files in os.walk('.'):
+              if '.git' in root:
+                  continue
+              for f in files:
+                  if f.endswith(('.hx', '.frag', '.lua', '.hxs')):
+                      p = os.path.join(root, f)
+                      s = open(p, encoding='utf-8', errors='surrogateescape', newline='').read()
+                      t, k = re.subn(r'(ANIM_SPEED\s*=\s*\d+\.\d+)f\b', r'\1', s)
+                      if k:
+                          open(p, 'w', encoding='utf-8', errors='surrogateescape', newline='').write(t)
+                          lapor.append(f'OK akhiran f dihapus: {p}')
+
+          # Low Quality: shader HUD dimatikan
+          p = 'source/states/PlayState.hx'
+          s = baca(p)
+          rx = r'function\s+update\s*\(\s*elapsed\s*:\s*Float\s*\)(\s*:\s*Void)?\s*\{'
+          if 'lowQuality && camHUD.filters' in s:
+              lapor.append('DILEWATI shader HUD: sudah terpasang')
+          elif len(re.findall(rx, s)) == 1:
+              baris = '\n\t\tif (ClientPrefs.data.lowQuality && camHUD.filters != null && camHUD.filters.length > 0) camHUD.filters = [];'
+              tulis(p, re.sub(rx, lambda m: m[0] + baris, s))
+              lapor.append('OK PlayState: shader HUD mati saat Low Quality')
+          else:
+              lapor.append('DILEWATI shader HUD: fungsi update tidak cocok')
+
+          teks = '# Laporan Optimasi\n\n' + '\n'.join('- ' + x for x in lapor) + '\n'
+          print(teks)
+          if 'GITHUB_STEP_SUMMARY' in os.environ:
+              open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(teks)
+          PY
+
+      - name: Simpan ke branch baru
+        run: |
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          BRANCH=optimasi-shader-${{ github.run_number }}
+          git checkout -b $BRANCH
+          git commit -am "Optimasi shader"
+          git push origin $BRANCH
+          echo "Branch hasil: $BRANCH" >> $GITHUB_STEP_SUMMARY
