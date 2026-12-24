@@ -770,7 +770,7 @@ class AbandonedStreet extends BaseStage
 					deluSing.visible = true;
 					deluSing.play();
 				}
-				game.vocals.volume = 1;
+				PlayState.instance.vocals.volume = 1;
 			case 3:
 				if (rainTween != null) rainTween.cancel();
 				hide(rain);
