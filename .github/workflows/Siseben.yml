@@ -1,0 +1,65 @@
+name: Scan Detail
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Scan detail
+        run: |
+          python3 - <<'PY'
+          import os, re, json, collections
+          out = ['# Laporan Detail']
+          hx, data = {}, []
+          for base in ('source', 'assets'):
+              for root, _, files in os.walk(base):
+                  for f in files:
+                      p = os.path.join(root, f)
+                      if f.endswith('.hx') and 'embeddedFiles' not in p:
+                          hx[p] = open(p, encoding='utf-8', errors='ignore').read().split('\n')
+                      elif f.endswith(('.json', '.lua', '.hxs')):
+                          data.append(p)
+
+          def cari(judul, rx, batas):
+              hasil = [f'{p}:{i+1}: {l.strip()[:140]}' for p, ls in sorted(hx.items())
+                       for i, l in enumerate(ls) if re.search(rx, l)]
+              out.extend(['', f'## {judul} ({len(hasil)} baris)', '```', *hasil[:batas], '```'])
+
+          cari('Pemakaian texture raksasa', r'(?i)\b(rain|heavyRain|scratchShit)\b', 40)
+          cari('Setting shader/performa', r'ClientPrefs\.\w*\.?(shaders|lowQuality|antialiasing|cacheOnGPU|modcharts?|flashing)\b', 80)
+          cari('Shader dipasang ke kamera', r'(setFilters|\.filters\s*=|new ShaderFilter)', 80)
+          cari('Precache', r'(?i)precache(Image|List)?\s*[\(\.]', 40)
+
+          mod, ev = [], collections.Counter()
+          def jalan(x):
+              if isinstance(x, list):
+                  if len(x) == 3 and isinstance(x[0], str) and all(isinstance(v, str) for v in x):
+                      ev[x[0]] += 1
+                  for v in x: jalan(v)
+              elif isinstance(x, dict):
+                  for v in x.values(): jalan(v)
+          for p in data:
+              if 'modchart' in p.lower():
+                  mod.append((os.path.getsize(p), p))
+              if p.endswith('.json') and ('data' in p):
+                  try:
+                      jalan(json.load(open(p, encoding='utf-8-sig')))
+                  except Exception:
+                      out.append(f'JSON gagal dibaca: {p}')
+          out += ['', '## Modchart terbesar'] + [f'- {s//1024} KB | `{p}`' for s, p in sorted(mod, reverse=True)[:20]]
+          out += ['', '## Event tersering'] + [f'- {n}x {k}' for k, n in ev.most_common(30)]
+          teks = '\n'.join(out) + '\n'
+          open('laporan_detail.md', 'w').write(teks)
+          open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a').write(teks)
+          PY
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: laporan-detail
+          path: laporan_detail.md
