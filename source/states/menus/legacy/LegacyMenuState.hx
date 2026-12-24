@@ -28,6 +28,9 @@ using StringTools;
 
 class LegacyMenuState extends MusicBeatState
 {
+	// Ukuran gambar sekarang dibanding aslinya (0.4 = tinggal 40%)
+	static inline var UKURAN_GAMBAR:Float = 0.4;
+
 	public static var MouseVersion:String = '2.5.0';
 	public static var evilpsychEngineVersion:String = '0.7.3'; // always when i see this i say no same variable name cuz haxe being dumb
 	public static var curSelected:Int = 0;
@@ -175,14 +178,16 @@ class LegacyMenuState extends MusicBeatState
 
 		eyes = new FlxSprite().loadGraphic(Paths.image('Funkin_avi/menu/OLDmenu/HahaSadBoi'));
 		eyes.scrollFactor.set(0, 0);
-		eyes.screenCenter();
+		eyes.scale.set(1 / UKURAN_GAMBAR, 1 / UKURAN_GAMBAR);
 		eyes.updateHitbox();
+		eyes.screenCenter();
 		eyes.antialiasing = ClientPrefs.data.antialiasing;
 		add(eyes);
 
 		menuart = new FlxSprite().loadGraphic(Paths.image('Funkin_avi/menu/OLDmenu/newspaper'));
 		menuart.scrollFactor.set(0, 0);
 		//menuart.setGraphicSize(StdDaInt(menuart.width * 1.175));
+		menuart.scale.set(1 / UKURAN_GAMBAR, 1 / UKURAN_GAMBAR);
 		menuart.updateHitbox();
 		menuart.screenCenter();
 		menuart.antialiasing = ClientPrefs.data.antialiasing;
@@ -200,6 +205,7 @@ class LegacyMenuState extends MusicBeatState
 		if(optionShit.length > 6) {
 			scale = 0.6 / optionShit.length;
 		}
+		scale /= UKURAN_GAMBAR;
 
 			// Story Mode
 			var menuItem:FlxSprite = new FlxSprite(700, 100);
@@ -357,8 +363,8 @@ class LegacyMenuState extends MusicBeatState
 		scratchStuff.animation.addByPrefix('idle', 'scratch thing 1', 24, true);
 		scratchStuff.animation.play('idle');
 		scratchStuff.screenCenter();
-		scratchStuff.scale.x = 1.1;
-		scratchStuff.scale.y = 1.1;
+		scratchStuff.scale.x = 1.1 / UKURAN_GAMBAR;
+		scratchStuff.scale.y = 1.1 / UKURAN_GAMBAR;
 		add(scratchStuff);
 
 		var grain:FlxSprite = new FlxSprite();
@@ -366,8 +372,8 @@ class LegacyMenuState extends MusicBeatState
 		grain.animation.addByPrefix('idle', 'grains 1', 24, true);
 		grain.animation.play('idle');
 		grain.screenCenter();
-		grain.scale.x = 1.1;
-		grain.scale.y = 1.1;
+		grain.scale.x = 1.1 / UKURAN_GAMBAR;
+		grain.scale.y = 1.1 / UKURAN_GAMBAR;
 		add(grain);
 
 		scratchStuff.cameras = [camFilter];
