@@ -1,22 +1,12 @@
-name: Scan Event
+name: Ambil Kode
 on: workflow_dispatch
 jobs:
-  scan:
+  zip:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          python3 - <<'PY'
-          import glob, re, os
-          rx = re.compile(r'''case\s+['"](Tween Chromatic Abberation|Screen Fade|Camera Event|Cinematic Event|Background Controls)['"]|function\s+(set_?Chrom\w*|updateShaders?)\b|class\s+(Chrom\w*|Blur\w*)''', re.I)
-          out = []
-          for p in sorted(glob.glob('source/**/*.hx', recursive=True)):
-              if 'embeddedFiles' in p or 'editor' in p.lower():
-                  continue
-              ls = open(p, encoding='utf-8', errors='ignore').read().split('\n')
-              for i, l in enumerate(ls):
-                  if rx.search(l):
-                      out += [f'\n--- {p}:{i+1}', *ls[i:i+30]]
-          teks = '```\n' + '\n'.join(out[:700]) + '\n```\n'
-          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(teks)
-          PY
+      - run: zip -r kode.zip source assets Project.xml -i '*.hx' '*.frag' '*.vert' '*.lua' '*.hxs' '*.json' 'Project.xml'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kode
+          path: kode.zip
