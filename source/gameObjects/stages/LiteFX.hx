@@ -28,9 +28,15 @@ void main()
 		c.b = flixel_texture2D(bitmap, uv - vec2(uChrom, 0.0)).b;
 	}
 
-	vec2 d = openfl_TextureCoordv - 0.5;
-	c.rgb *= 1.0 - dot(d, d) * uVignette;
-	c.rgb *= 1.0 - uScan * step(2.0, mod(openfl_TextureCoordv.y * openfl_TextureSize.y, 4.0));
+	// dilewati kalau efeknya tidak dipakai (misalnya di HUD)
+	if (uVignette > 0.0)
+	{
+		vec2 d = openfl_TextureCoordv - 0.5;
+		c.rgb *= 1.0 - dot(d, d) * uVignette;
+	}
+	if (uScan > 0.0)
+		c.rgb *= 1.0 - uScan * step(2.0, mod(openfl_TextureCoordv.y * openfl_TextureSize.y, 4.0));
+
 	gl_FragColor = c;
 }';
 
@@ -44,7 +50,7 @@ void main()
 		setFloat('uTime', 0);
 	}
 
-	// video berapa pun resolusinya dibesarkan sampai memenuhi layar
+	// video diskalakan agar pas di layar tanpa mengubah rasio
 	public static function fit(video:VideoSprite):Void
 	{
 		if (video == null || video.frameWidth <= 0 || video.frameHeight <= 0) return;
