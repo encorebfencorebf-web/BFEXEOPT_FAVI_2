@@ -1,44 +1,51 @@
 package modcharting;
 
+import haxe.ds.ArraySort;
+
 class ModchartEventManager
 {
     private var renderer:PlayfieldRenderer;
+    private var events:Array<ModchartEvent> = [];
+    private var needSort:Bool = false;
+
     public function new(renderer:PlayfieldRenderer)
     {
         this.renderer = renderer;
     }
-    private var events:Array<ModchartEvent> = [];
+
     public function update(elapsed:Float)
     {
-        if (events.length > 1)
+        // urutkan hanya kalau ada event baru, bukan tiap frame
+        if (needSort)
         {
-            events.sort(function(a, b){
-                if (a.time < b.time)
-                    return -1;
-                else if (a.time > b.time)
-                    return 1;
-                else
-                    return 0;
-            });
+            ArraySort.sort(events, compareEvents);
+            needSort = false;
         }
-		while(events.length > 0) {
-			var event:ModchartEvent = events[0];
-			if(Conductor.songPosition < event.time) {
-				break;
-			}
-            //Reflect.callMethod(this, event.func, event.args);
+
+        while (events.length > 0 && Conductor.songPosition >= events[0].time)
+        {
+            var event:ModchartEvent = events.shift();
             event.func(event.args);
-			events.shift();
-		}
-        Modifier.beat = ((Conductor.songPosition *0.001)*(Conductor.bpm/60));
+        }
+        Modifier.beat = ((Conductor.songPosition * 0.001) * (Conductor.bpm / 60));
     }
+
+    static function compareEvents(a:ModchartEvent, b:ModchartEvent):Int
+    {
+        if (a.time < b.time) return -1;
+        if (a.time > b.time) return 1;
+        return 0;
+    }
+
     public function addEvent(beat:Float, func:Array<String>->Void, args:Array<String>)
     {
-        var time = ModchartUtil.getTimeFromBeat(beat);
-        events.push(new ModchartEvent(time, func, args));
+        events.push(new ModchartEvent(ModchartUtil.getTimeFromBeat(beat), func, args));
+        needSort = true;
     }
+
     public function clearEvents()
     {
         events = [];
+        needSort = false;
     }
 }
