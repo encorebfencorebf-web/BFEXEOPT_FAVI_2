@@ -1,17 +1,16 @@
-name: Fix Shader
+name: Optimasi Build
 on: workflow_dispatch
 permissions:
   contents: write
 jobs:
-  fix:
+  opt:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - run: |
-          FILES=$(git grep -lE 'ANIM_SPEED *= *0\.1f' -- source assets)
-          echo "$FILES"
-          sed -i -E 's/(ANIM_SPEED *= *0\.1)f/\1/' $FILES
+          sed -i -E '/<haxedef name="HXCPP_STACK_(LINE|TRACE)"/d' Project.xml
           git config user.name github-actions
           git config user.email github-actions@users.noreply.github.com
-          git commit -am "Fix shader: hapus akhiran f"
-          git push
+          git checkout -b opt-build-${{ github.run_number }}
+          git commit -am "Matikan stack trace"
+          git push origin HEAD
