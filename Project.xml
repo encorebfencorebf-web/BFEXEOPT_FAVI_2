@@ -114,8 +114,6 @@
 
 	<!-- HXCPP_CHECK_POINTER_ALWAYS: null pointer jadi exception (bisa dicatat ke log.txt), bukan segfault -->
 	<haxedef name="HXCPP_CHECK_POINTER" />
-	<haxedef name="HXCPP_STACK_LINE" />
-	<haxedef name="HXCPP_STACK_TRACE" />
 
 	<!--Disable deprecated warnings-->
 	<haxedef name='no-deprecation-warnings' />
