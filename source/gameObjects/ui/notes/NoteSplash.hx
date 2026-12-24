@@ -28,30 +28,30 @@ class NoteSplash extends FlxSprite
 		super(x, y);
 
 		animation = new PsychAnimationController(this);
+		moves = false;
 
-		var skin:String = null;
-		if (PlayState.SONG != null && PlayState.SONG.splashSkin != null)
-		{
-			switch (PlayState.SONG.splashSkin)
-			{
-				case "Sparkles": 
-					skin = "noteSplashes/noteSplashes-sparkles";
-				case "Diamond": 
-					skin = "noteSplashes/noteSplashes-diamond";
-				case "Birthday": 
-					skin = "noteSplashes/noteSplashes-birthday";
-				case "Default": 
-					skin = defaultNoteSplash + getSplashSkinPostfix();
-			}
-		}
-		else skin = defaultNoteSplash + getSplashSkinPostfix();
-		
+		var skin:String = getSkin();
+
 		rgbShader = new PixelSplashShaderRef();
 		shader = rgbShader.shader;
 		precacheConfig(skin);
 		_configLoaded = skin;
 		scrollFactor.set();
-		//setupNoteSplash(x, y, 0);
+	}
+
+	// nama skin splash, selalu ada hasilnya
+	static function getSkin():String
+	{
+		if (PlayState.SONG != null && PlayState.SONG.splashSkin != null)
+		{
+			switch (PlayState.SONG.splashSkin)
+			{
+				case "Sparkles": return "noteSplashes/noteSplashes-sparkles";
+				case "Diamond": return "noteSplashes/noteSplashes-diamond";
+				case "Birthday": return "noteSplashes/noteSplashes-birthday";
+			}
+		}
+		return defaultNoteSplash + getSplashSkinPostfix();
 	}
 
 	override function destroy()
@@ -62,26 +62,18 @@ class NoteSplash extends FlxSprite
 
 	var maxAnims:Int = 2;
 	public function setupNoteSplash(x:Float, y:Float, direction:Int = 0, ?note:Note = null) {
+		// Low Quality: splash tidak dimunculkan sama sekali
+		if (ClientPrefs.data.lowQuality)
+		{
+			kill();
+			return;
+		}
+
 		setPosition(x - Note.swagWidth * 0.95, y - Note.swagWidth);
 		aliveTime = 0;
 
-		var texture:String = null;
-		if (PlayState.SONG != null && PlayState.SONG.splashSkin != null)
-		{
-			switch (PlayState.SONG.splashSkin)
-			{
-				case "Sparkles": 
-					texture = "noteSplashes/noteSplashes-sparkles";
-				case "Diamond": 
-					texture = "noteSplashes/noteSplashes-diamond";
-				case "Birthday": 
-					texture = "noteSplashes/noteSplashes-birthday";
-				case "Default": 
-					texture = defaultNoteSplash + getSplashSkinPostfix();
-			}
-		}
-		else texture = defaultNoteSplash + getSplashSkinPostfix();
-		
+		var texture:String = getSkin();
+
 		var config:NoteSplashConfig = null;
 		if(_textureLoaded != texture)
 			config = loadAnims(texture);
@@ -94,7 +86,6 @@ class NoteSplash extends FlxSprite
 			// If Note RGB is enabled:
 			if(note != null && !note.noteSplashData.useGlobalShader)
 			{
-				
 				if(note.noteSplashData.r != -1) note.rgbShader.r = note.noteSplashData.r;
 				if(note.noteSplashData.g != -1) note.rgbShader.g = note.noteSplashData.g;
 				if(note.noteSplashData.b != -1) note.rgbShader.b = note.noteSplashData.b;
@@ -115,13 +106,12 @@ class NoteSplash extends FlxSprite
 
 		var animNum:Int = FlxG.random.int(1, maxAnims);
 		animation.play('note' + direction + '-' + animNum, true);
-		
+
 		var minFps:Int = 22;
 		var maxFps:Int = 26;
 		if(config != null)
 		{
 			var animID:Int = direction + ((animNum - 1) * Note.colArray.length);
-			//trace('anim: ${animation.curAnim.name}, $animID');
 			var offs:Array<Float> = config.offsets[FlxMath.wrap(animID, 0, config.offsets.length-1)];
 			offset.x += offs[0];
 			offset.y += offs[1];
@@ -152,21 +142,7 @@ class NoteSplash extends FlxSprite
 		var config:NoteSplashConfig = null;
 		if(frames == null)
 		{
-			if (PlayState.SONG != null && PlayState.SONG.splashSkin != null)
-			{
-				switch (PlayState.SONG.splashSkin)
-				{
-					case "Sparkles": 
-						skin = "noteSplashes/noteSplashes-sparkles";
-					case "Diamond": 
-						skin = "noteSplashes/noteSplashes-diamond";
-					case "Birthday": 
-						skin = "noteSplashes/noteSplashes-birthday";
-					case "Default": 
-						skin = defaultNoteSplash + getSplashSkinPostfix();
-				}
-			}
-			else skin = defaultNoteSplash + getSplashSkinPostfix();
+			skin = getSkin();
 			frames = Paths.getSparrowAtlas(skin);
 			if(frames == null) //if you really need this, you really fucked something up
 			{
@@ -183,13 +159,10 @@ class NoteSplash extends FlxSprite
 		while(true) {
 			var animID:Int = maxAnims + 1;
 			for (i in 0...Note.colArray.length) {
-				if (!addAnimAndCheck('note$i-$animID', '$animName ${Note.colArray[i]} $animID', 24, false)) {
-					//trace('maxAnims: $maxAnims');
+				if (!addAnimAndCheck('note$i-$animID', '$animName ${Note.colArray[i]} $animID', 24, false))
 					return config;
-				}
 			}
 			maxAnims++;
-			//trace('currently: $maxAnims');
 		}
 	}
 
@@ -199,8 +172,13 @@ class NoteSplash extends FlxSprite
 
 		var path:String = Paths.getPath('images/$skin.txt', TEXT, true);
 		var configFile:Array<String> = CoolUtil.coolTextFile(path);
-		if(configFile.length < 1) return null;
-		
+		if(configFile.length < 1)
+		{
+			// disimpan juga, supaya file tidak dicari ulang tiap note kena
+			configs.set(skin, null);
+			return null;
+		}
+
 		var framerates:Array<String> = configFile[1].split(' ');
 		var offs:Array<Array<Float>> = [];
 		for (i in 2...configFile.length)
@@ -226,12 +204,12 @@ class NoteSplash extends FlxSprite
 		animation.findByPrefix(animFrames, anim); // adds valid frames to animFrames
 
 		if(animFrames.length < 1) return false;
-	
+
 		animation.addByPrefix(name, anim, framerate, loop);
 		return true;
 	}
 
-	static var aliveTime:Float = 0;
+	var aliveTime:Float = 0; // per splash, bukan dipakai bersama
 	static var buggedKillTime:Float = 0.5; //automatically kills note splashes if they break to prevent it from flooding your HUD
 	override function update(elapsed:Float) {
 		aliveTime += elapsed;
@@ -274,7 +252,6 @@ class PixelSplashShaderRef {
 		var pixel:Float = 1;
 		if(PlayState.isPixelStage) pixel = PlayState.daPixelZoom;
 		shader.uBlocksize.value = [pixel, pixel];
-		//trace('Created shader ' + Conductor.songPosition);
 	}
 }
 
