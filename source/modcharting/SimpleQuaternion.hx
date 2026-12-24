@@ -4,48 +4,50 @@ import flixel.math.FlxAngle;
 import openfl.geom.Vector3D;
 import flixel.math.FlxMath;
 
-typedef Quaternion = 
+typedef Quaternion =
 {
     var x:Float;
     var y:Float;
     var z:Float;
     var w:Float;
 };
+
 //me whenthe
 class SimpleQuaternion
 {
     //no more gimbal lock fuck you
-    public static function fromEuler(roll:Float, pitch:Float, yaw:Float) : Quaternion
+    // out (opsional): isi supaya tidak membuat objek baru tiap dipanggil
+    public static function fromEuler(roll:Float, pitch:Float, yaw:Float, ?out:Quaternion) : Quaternion
     {
         //https://en.wikipedia.org/wiki/Conversion_between_quaternions_and_Euler_angles
-        var cr = FlxMath.fastCos(roll * FlxAngle.TO_RAD);
-        var sr = FlxMath.fastSin(roll * FlxAngle.TO_RAD);
-        var cp = FlxMath.fastCos(pitch * FlxAngle.TO_RAD);
-        var sp = FlxMath.fastSin(pitch * FlxAngle.TO_RAD);
-        var cy = FlxMath.fastCos(yaw * FlxAngle.TO_RAD);
-        var sy = FlxMath.fastSin(yaw * FlxAngle.TO_RAD);
-    
-        var q:Quaternion = {x: 0, y: 0, z: 0, w:0 };
-        q.w = cr * cp * cy + sr * sp * sy;
-        q.x = sr * cp * cy - cr * sp * sy;
-        q.y = cr * sp * cy + sr * cp * sy;
-        q.z = cr * cp * sy - sr * sp * cy;
-        return q;
+        var r = roll * FlxAngle.TO_RAD;
+        var p = pitch * FlxAngle.TO_RAD;
+        var y = yaw * FlxAngle.TO_RAD;
+        var cr = FlxMath.fastCos(r);
+        var sr = FlxMath.fastSin(r);
+        var cp = FlxMath.fastCos(p);
+        var sp = FlxMath.fastSin(p);
+        var cy = FlxMath.fastCos(y);
+        var sy = FlxMath.fastSin(y);
+
+        if (out == null) out = {x: 0, y: 0, z: 0, w: 0};
+        out.w = cr * cp * cy + sr * sp * sy;
+        out.x = sr * cp * cy - cr * sp * sy;
+        out.y = cr * sp * cy + sr * cp * sy;
+        out.z = cr * cp * sy - sr * sp * cy;
+        return out;
     }
     public static function transformVector(v:Vector3D, q:Quaternion) : Vector3D
     {
-        
-
         return v;
     }
     public static function normalize(q:Quaternion) : Quaternion
     {
         var length = Math.sqrt(q.w*q.w + q.x*q.x + q.y*q.y + q.z*q.z);
-        q.w = q.w / length;
-        q.x = q.x / length;
-        q.y = q.y / length;
-        q.z = q.z / length;
-
+        q.w /= length;
+        q.x /= length;
+        q.y /= length;
+        q.z /= length;
         return q;
     }
     public static function conjugate(q:Quaternion) : Quaternion
@@ -66,7 +68,6 @@ class SimpleQuaternion
         q1.y = y;
         q1.z = z;
         q1.w = w;
-
         return q1;
     }
 }
