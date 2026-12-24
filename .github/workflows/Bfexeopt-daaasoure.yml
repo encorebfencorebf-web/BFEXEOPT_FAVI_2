@@ -1,79 +1,22 @@
-name: Scan Berat
-on:
-  workflow_dispatch:
-
-permissions:
-  contents: read
-
+name: Scan Event
+on: workflow_dispatch
 jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Scan repo
-        run: |
+      - run: |
           python3 - <<'PY'
-          import os, re, struct
-          png, besar, palsu, kode = [], [], [], []
-          pola = {
-              'shader': r'\b(FlxRuntimeShader|ShaderFilter|FlxShader)\b',
-              'bitmap/graphic baru': r'\b(new BitmapData|makeGraphic)\b',
-          }
-          for root, dirs, files in os.walk('.'):
-              dirs[:] = [d for d in dirs if d not in ('.git', 'export')]
-              for f in files:
-                  p = os.path.join(root, f)[2:]
-                  size = os.path.getsize(p)
-                  if size > 2_000_000:
-                      besar.append((size, p))
-                  if f.lower().endswith('.png'):
-                      with open(p, 'rb') as h:
-                          head = h.read(24)
-                      if len(head) < 24 or head[:8] != b'\x89PNG\r\n\x1a\n':
-                          palsu.append(p)
-                          continue
-                      w, t = struct.unpack('>II', head[16:24])
-                      png.append((w * t * 4, w, t, p))
-                  elif f.endswith('.hx'):
-                      with open(p, encoding='utf-8', errors='ignore') as h:
-                          isi = h.read()
-                      for nama, rx in pola.items():
-                          n = len(re.findall(rx, isi))
-                          if n:
-                              kode.append((n, nama, p))
-                      for m in re.finditer(r'function\s+update\s*\(', isi):
-                          i = isi.find('{', m.end())
-                          if i < 0:
-                              continue
-                          j, d = i + 1, 1
-                          while j < len(isi) and d:
-                              d += {'{': 1, '}': -1}.get(isi[j], 0)
-                              j += 1
-                          n = len(re.findall(r'\bnew\s+[A-Z]', isi[i:j]))
-                          if n:
-                              baris = isi[:m.start()].count('\n') + 1
-                              kode.append((n, 'new di update()', f'{p}:{baris}'))
-
-          mb = lambda b: f'{b / 1048576:.1f} MB'
-          out = ['# Laporan Scan', '',
-                 f'Total PNG: {len(png)}, perkiraan RAM kalau dimuat semua: {mb(sum(x[0] for x in png))}',
-                 '', '## 30 texture paling boros RAM']
-          out += [f'- {mb(r)} | {w}x{t} | `{p}`' for r, w, t, p in sorted(png, reverse=True)[:30]]
-          out += ['', '## Texture di atas 4096 px (rawan di HP)']
-          out += [f'- {w}x{t} | `{p}`' for r, w, t, p in png if max(w, t) > 4096] or ['- Tidak ada']
-          out += ['', '## File di atas 2 MB']
-          out += [f'- {mb(s)} | `{p}`' for s, p in sorted(besar, reverse=True)[:30]] or ['- Tidak ada']
-          out += ['', '## PNG rusak/palsu']
-          out += [f'- `{p}`' for p in palsu] or ['- Tidak ada']
-          out += ['', '## Kode yang perlu dicek (belum tentu masalah)']
-          out += [f'- {n}x {nama} | `{p}`' for n, nama, p in sorted(kode, reverse=True)[:40]] or ['- Tidak ada']
-          teks = '\n'.join(out) + '\n'
-          open('laporan.md', 'w').write(teks)
-          open(os.environ.get('GITHUB_STEP_SUMMARY', os.devnull), 'a').write(teks)
+          import glob, re, os
+          rx = re.compile(r'''case\s+['"](Tween Chromatic Abberation|Screen Fade|Camera Event|Cinematic Event|Background Controls)['"]|function\s+(set_?Chrom\w*|updateShaders?)\b|class\s+(Chrom\w*|Blur\w*)''', re.I)
+          out = []
+          for p in sorted(glob.glob('source/**/*.hx', recursive=True)):
+              if 'embeddedFiles' in p or 'editor' in p.lower():
+                  continue
+              ls = open(p, encoding='utf-8', errors='ignore').read().split('\n')
+              for i, l in enumerate(ls):
+                  if rx.search(l):
+                      out += [f'\n--- {p}:{i+1}', *ls[i:i+30]]
+          teks = '```\n' + '\n'.join(out[:700]) + '\n```\n'
+          open(os.environ['GITHUB_STEP_SUMMARY'], 'a').write(teks)
           PY
-
-      - uses: actions/upload-artifact@v4
-        with:
-          name: laporan-scan
-          path: laporan.md
