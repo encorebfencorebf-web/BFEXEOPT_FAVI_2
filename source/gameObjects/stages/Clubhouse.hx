@@ -107,7 +107,7 @@ class Clubhouse extends BaseStage
 						game.dadGroup.scale.x = 0.6;
 						FlxTween.tween(game.dadGroup, {'scale.x': 0}, 0.3, {ease: FlxEase.quartInOut});
 					case 'dad2':
-						FlxTween.tween(game.dadGroup, {'scale.x': 1, 'scale.y': 1}, 0.3, {ease: FlxEase.quartOut});
+						FlxTween.tween(game.dadGroup, {'scale.x': 1.500317, 'scale.y': 1.500317}, 0.3, {ease: FlxEase.quartOut});
 						spawnNotes['muckney'] = true;
 					case 'dad3':
 						FlxTween.tween(game.dadGroup, {'scale.x': 0}, 0.3, {ease: FlxEase.quartInOut, onComplete: function(twn:FlxTween)
