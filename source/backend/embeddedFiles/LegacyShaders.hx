@@ -265,8 +265,8 @@ enum abstract LegacyShaders(String) from String to String
 			
 		uniform float bluramount  = 1.0;
 		uniform float center      = 1.0;
-		const float stepSize    = 0.004;
-		const float steps       = 3.0;
+		const float stepSize    = 0.006;
+		const float steps       = 2.0;
 		 
 		const float minOffs     = (float(steps-1.0)) / -2.0;
 		const float maxOffs     = (float(steps-1.0)) / +2.0;

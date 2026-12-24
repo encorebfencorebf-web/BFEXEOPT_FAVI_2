@@ -706,8 +706,8 @@ void mainImage()
 			
 		uniform float bluramount  = 1.0;
 		uniform float center      = 1.0;
-		const float stepSize    = 0.004;
-		const float steps       = 3.0;
+		const float stepSize    = 0.006;
+		const float steps       = 2.0;
 		 
 		const float minOffs     = (float(steps-1.0)) / -2.0;
 		const float maxOffs     = (float(steps-1.0)) / +2.0;
@@ -777,8 +777,8 @@ void mainImage()
 
     // GAUSSIAN BLUR SETTINGS
     float dim = 1.8;
-    float Directions = 20.0;
-    float Quality = 20.0; 
+    float Directions = 8.0;
+    float Quality = 4.0; 
     float Size = 20.0; 
     vec2 Radius = Size/openfl_TextureSize.xy;
 
@@ -799,7 +799,7 @@ void mainImage()
         }
     }
         
-    Color /= (dim * Quality) * Directions - 15.0;
+    Color /= ((dim * 20.0) * 20.0 - 15.0) * 33.0 / 401.0;
     vec4 bloom =  (flixel_texture2D( bitmap, uv)/ dim)+Color;
 
     gl_FragColor = bloom;
@@ -830,8 +830,8 @@ void mainImage()
     float Pi = 6.28318530718;
     
     //Gaussian blur settings
-    float Directions = 30.0;
-    float Quality = 6.0;
+    float Directions = 8.0;
+    float Quality = 3.0;
     float Size = 4.0;
     
     // Sample the input texture
@@ -852,7 +852,7 @@ void mainImage()
         }
     }
     
-    color /= (1.0 * Quality) * Directions - 15.0;
+    color /= 165.0 * 25.0 / 181.0;
     
     // Calculate the bloom effect
     vec3 blur = vec3(-1.0);
@@ -999,7 +999,7 @@ void mainImage()
 	uniform float amount = 0.5;
 	
 	const float pi = radians(180.);
-	const int samples = 20;
+	const int samples = 8;
 	const float sigma = float(samples) * 0.25;
 	
 	// we don't need to recalculate these every time
@@ -1048,7 +1048,7 @@ void mainImage()
 	void main() {
 	    vec2 fragCoord = openfl_TextureCoordv * iResolution;
 	
-	    vec2 ps = vec2(1.0) / iResolution.xy;
+	    vec2 ps = vec2(2.5) / iResolution.xy;
 	    vec2 uv = fragCoord * ps;
 	
 	    gl_FragColor = vec4(blur(bitmap, uv, ps * amount), texture2D(bitmap,uv).a);
@@ -1494,7 +1494,7 @@ void mainImage()
 	float noise(vec2 _v)
 	{
 	    float sum=0.;
-	    for(int i=1;i<9;i++)
+	    for(int i=1;i<4;i++)
 	    {
 	        sum+=iHash(_v+vec2(i),vec2(2.*pow(2.,float(i))))/pow(2.,float(i));
 	    }
@@ -1746,8 +1746,8 @@ void mainImage()
 		float Pi = 6.28318530718; // Pi*2
 		
 		// GAUSSIAN BLUR SETTINGS {{{
-		float Directions = 16.0; // BLUR DIRECTIONS (Default 16.0 - More is better but slower)
-		float Quality = 3.0; // BLUR QUALITY (Default 4.0 - More is better but slower)
+		float Directions = 8.0; // BLUR DIRECTIONS (Default 16.0 - More is better but slower)
+		float Quality = 2.0; // BLUR QUALITY (Default 4.0 - More is better but slower)
 		float Size = 8.0; // BLUR SIZE (Radius)
 		// GAUSSIAN BLUR SETTINGS }}}
 	
@@ -1768,7 +1768,7 @@ void mainImage()
 		}
 		
 		// Output to screen
-		Color /= Quality * Directions - 15.0;
+		Color /= 33.0 * 17.0 / 49.0;
 		gl_FragColor =  Color;
 	}";
 

@@ -2568,6 +2568,7 @@ class PlayState extends MusicBeatState
 
 	override public function update(elapsed:Float)
 	{
+		if (ClientPrefs.data.lowQuality && camHUD.filters != null && camHUD.filters.length > 0) camHUD.filters = [];
 		callOnScripts('onUpdate', [elapsed]);
 
 		flashSprite.alpha = FlxMath.lerp(0, flashSprite.alpha, Math.exp(-elapsed * flashSpeed));
