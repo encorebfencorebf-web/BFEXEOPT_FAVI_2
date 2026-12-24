@@ -501,7 +501,8 @@ class AbandonedStreet extends BaseStage
 		warmSprites.push(s);
 	}
 
-	override function eventPushed(event:EventNote)
+	// dipanggil untuk setiap kombinasi event + value yang berbeda
+	override function eventPushedUnique(event:EventNote)
 	{
 		if (event.event == 'Delusional Events' && Std.parseFloat(event.value1) == 61 && !memoryKeys.contains(event.value2))
 			memoryKeys.push(event.value2);
@@ -772,9 +773,13 @@ class AbandonedStreet extends BaseStage
 				}
 				PlayState.instance.vocals.volume = 1;
 			case 3:
-				if (rainTween != null) rainTween.cancel();
-				hide(rain);
-				if (heavyRain != null) heavyRain.alpha = 0.21;
+				// tanpa heavyRain, hujan biasa tetap dipakai
+				if (heavyRain != null)
+				{
+					if (rainTween != null) rainTween.cancel();
+					hide(rain);
+					heavyRain.alpha = 0.21;
+				}
 			case 4:
 				game.camVideo.alpha = 0.0001;
 				game.boundValue = 0.6;
@@ -915,7 +920,7 @@ class AbandonedStreet extends BaseStage
 				if (fakeLightOfHope != null) FlxTween.tween(fakeLightOfHope, {alpha: 0}, 2);
 				if (fireThing != null) FlxTween.tween(fireThing, {alpha: 1}, 2);
 			case 29:
-				for (spr in [fireForeground, fireThing, heavyRain, floor, bg, fakeLightOfHope])
+				for (spr in [fireForeground, fireThing, heavyRain, rain, floor, bg, fakeLightOfHope])
 					hide(spr);
 				if (smokeShit != null)
 				{
