@@ -92,6 +92,12 @@ class BotplayScreen extends MusicBeatState {
                 }});
             }});
         }});
+
+        #if mobile
+        // A = Yes (Y), B = No (N)
+        addTouchPad("NONE", "A_B");
+        addTouchPadCamera();
+        #end
     }
 
     override function update(elapsed:Float) {
@@ -99,23 +105,34 @@ class BotplayScreen extends MusicBeatState {
 
         if (finishedIntro)
         {
+            var yes:Bool = FlxG.keys.justPressed.Y;
+            var no:Bool = FlxG.keys.justPressed.N;
+            #if mobile
+            if (touchPad != null)
+            {
+                if (touchPad.buttonA.justPressed) yes = true;
+                if (touchPad.buttonB.justPressed) no = true;
+            }
+            #end
+            if (yes) no = false;
+
             // gonna be honest, this could've been done SO MUCH MORE SIMPLER if Flixel wasn't retarded as fuck
-            if (FlxG.keys.justPressed.Y)
+            if (yes)
                 FlxTween.tween(stupidGraphic, {alpha: 1}, 3, {onComplete: function(twn:FlxTween)
                 {
                     GameData.overrideBotplay();
                 }});
-            if(FlxG.keys.justPressed.N)
+            if (no)
                 FlxTween.tween(stupidGraphic, {alpha: 1}, 3, {onComplete: function(twn:FlxTween)
                 {
                     MusicBeatState.switchState(new PlayState());
                 }});
-            if (FlxG.keys.justPressed.Y || FlxG.keys.justPressed.N)
+            if (yes || no)
             {
                 FlxG.sound.play(Paths.sound('funkinAVI/menu/confirmEpisode'));
                 FlxG.camera.zoom += 0.12;
                 FlxTween.tween(FlxG.camera, {zoom: 1}, 1.2, {ease: FlxEase.expoOut});
-                if (FlxG.keys.justPressed.Y)
+                if (yes)
                 {
                     flashy[0].alpha = 1;
                     FlxTween.tween(flashy[0], {alpha: 0}, 2.5, {ease: FlxEase.expoOut});
