@@ -74,6 +74,19 @@ class CreditsState extends MusicBeatState
 		creditThing = jsonStuff();
 		creditArray = creditThing.devs;
 
+		// kredit porting Android (x, y, ukuran ikon ikut entri pertama)
+		var first:Array<Dynamic> = creditArray[0];
+		creditArray.push([
+			"BF.EXE_OPT",
+			"bfexeopt", // nama file ikon: images/Funkin_avi/credits/icons/bfexeopt.png
+			"Android Port & Optimization",
+			"Ported and optimized this mod for Android, so it can run better on low-end phones.",
+			first[4],
+			first[5],
+			first[6],
+			false
+		]);
+
 		background = new FlxSprite().loadGraphic(Paths.image('$path/theLight'));
 		background.screenCenter();
 		background.antialiasing = ClientPrefs.data.antialiasing;
@@ -186,7 +199,7 @@ class CreditsState extends MusicBeatState
 		changeSelection();
 		super.create();
 		#if mobile
-		addTouchPad("UP_DOWN", "NONE");
+		addTouchPad("UP_DOWN", "B");
 		#end
 	}
 
@@ -269,9 +282,15 @@ class CreditsState extends MusicBeatState
 		creditDescText.text = creditArray[curSelected][3] != null ? creditArray[curSelected][3] : 'unknown';
 		creditDescText.applyMarkup(creditDescText.text, [redTextMarker, demosSigmaBlueThing]);
 		creditWorkText.text = creditArray[curSelected][2] != null ? creditArray[curSelected][2] : 'has not worked';
-		creditIconSprite.loadGraphic(Paths.image('$path/icons/${creditArray[curSelected][1]}'));
-		creditIconSprite.setGraphicSize(Std.int(creditIconSprite.width * creditArray[curSelected][6]));
-		creditIconSprite.setPosition(creditArray[curSelected][4], creditArray[curSelected][5]);
+		// kalau file ikon tidak ada, ikon disembunyikan saja
+		var icon = Paths.image('$path/icons/${creditArray[curSelected][1]}');
+		creditIconSprite.visible = icon != null;
+		if (icon != null)
+		{
+			creditIconSprite.loadGraphic(icon);
+			creditIconSprite.setGraphicSize(Std.int(creditIconSprite.width * creditArray[curSelected][6]));
+			creditIconSprite.setPosition(creditArray[curSelected][4], creditArray[curSelected][5]);
+		}
 
 		FlxG.sound.play(Paths.sound('funkinAVI/menu/scrollSfx'), 0.6);
 
