@@ -68,7 +68,8 @@ class BaseGameOver extends MusicBeatSubstate {
 
 		super.create();
 		#if mobile
-		addTouchPad("LEFT_FULL", "A");
+		addTouchPad("LEFT_FULL", "A_B");
+		addTouchPadCamera();
 		#end
 	}
 
@@ -257,6 +258,11 @@ class ManiaLoseScreen extends MusicBeatSubstate {
 		cameras = [PlayState.instance.camOther];
 
 		super.create();
+
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
 	}
 
 	override function update(elapsed:Float)
@@ -395,6 +401,11 @@ class Episode1Death extends MusicBeatSubstate {
 
 		super.create();
 
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
+
 		if (!ClientPrefs.data.lowQuality)
 		{
 			scratch = new FlxSprite();
@@ -412,6 +423,8 @@ class Episode1Death extends MusicBeatSubstate {
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiArrowDown.alpha = FlxMath.lerp(arrowLerp, uiArrowDown.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
@@ -578,6 +591,11 @@ class DelusionalDeath extends MusicBeatSubstate {
 
 		super.create();
 
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
+
 		if (!ClientPrefs.data.lowQuality)
 		{
 			scratch = new FlxSprite();
@@ -592,6 +610,8 @@ class DelusionalDeath extends MusicBeatSubstate {
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiArrowDown.alpha = FlxMath.lerp(arrowLerp, uiArrowDown.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
@@ -763,10 +783,17 @@ class EpicFailLmao extends MusicBeatSubstate {
 		});
 
 		super.create();
+
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
 	}
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		tryAgain.alpha = FlxMath.lerp(tryLerp, tryAgain.alpha, CoolUtil.boundTo(1 - (elapsed * 15), 0, 1));
 		quit.alpha = FlxMath.lerp(quitLerp, quit.alpha, CoolUtil.boundTo(1 - (elapsed * 15), 0, 1));
 		deathHUD.alpha = FlxMath.lerp(camLerpBullshit, deathHUD.alpha, CoolUtil.boundTo(1 - (elapsed * 11), 0, 1));
@@ -966,6 +993,11 @@ class EverettBaseDeath extends MusicBeatSubstate {
 
 		super.create();
 
+		#if mobile
+		addTouchPad("UP_DOWN", "A");
+		addTouchPadCamera();
+		#end
+
 		if (!ClientPrefs.data.lowQuality)
 		{
 			scratch = new FlxSprite();
@@ -980,6 +1012,8 @@ class EverettBaseDeath extends MusicBeatSubstate {
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiArrowDown.alpha = FlxMath.lerp(arrowLerp, uiArrowDown.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
@@ -1133,6 +1167,11 @@ class WarGameOver extends MusicBeatSubstate {
 
 		super.create();
 
+		#if mobile
+		addTouchPad("UP_DOWN", "A");
+		addTouchPadCamera();
+		#end
+
 		if (!ClientPrefs.data.lowQuality)
 		{
 			scratch = new FlxSprite();
@@ -1147,6 +1186,8 @@ class WarGameOver extends MusicBeatSubstate {
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiArrowDown.alpha = FlxMath.lerp(arrowLerp, uiArrowDown.alpha, CoolUtil.boundTo(1 - (elapsed * 9), 0, 1));
@@ -1290,6 +1331,11 @@ class WompWompSadMan extends MusicBeatSubstate {
 
 		super.create();
 
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
+
 		if (!ClientPrefs.data.lowQuality)
 		{
 			scratch = new FlxSprite();
@@ -1304,6 +1350,8 @@ class WompWompSadMan extends MusicBeatSubstate {
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 
@@ -1440,10 +1488,17 @@ class MalsquareDeath extends MusicBeatSubstate {
 		});
 
 		super.create();
+
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
 	}
 
 	override function update(elapsed:Float)
 	{
+		super.update(elapsed); // supaya tombol sentuh bisa ditekan
+
 		uiRetry.alpha = FlxMath.lerp(tryLerp, uiRetry.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 		uiLeave.alpha = FlxMath.lerp(quitLerp, uiLeave.alpha, CoolUtil.boundTo(1 - (elapsed * 8), 0, 1));
 
@@ -1597,6 +1652,11 @@ class MalsquareTrollScreen extends MusicBeatSubstate {
 		add(selector);
 
 		super.create();
+
+		#if mobile
+		addTouchPad("LEFT_RIGHT", "A");
+		addTouchPadCamera();
+		#end
 
 		jerk.animation.play("static");
 		FlxTween.tween(jerk, {y: jerk.y - 1280}, 1, {ease: FlxEase.sineOut});
