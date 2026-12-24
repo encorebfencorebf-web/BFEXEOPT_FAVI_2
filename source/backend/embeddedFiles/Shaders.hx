@@ -29,7 +29,7 @@ enum abstract Shaders(String) from String to String
 {
     float POWER = 0.01; // How much the effect can spread horizontally
     float VERTICAL_SPREAD = 10.0; // How vertically is the sin wave spread
-    float ANIM_SPEED = 0.1f; // Animation speed
+    float ANIM_SPEED = 0.1; // Animation speed
     
 	vec2 uv = fragCoord.xy / iResolution.xy;
     float y = (uv.y + iTime * ANIM_SPEED) * VERTICAL_SPREAD;
