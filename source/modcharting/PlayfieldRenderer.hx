@@ -58,6 +58,16 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         return modifierTable.modifiers; //back compat with lua modcharts
     }
 
+    // ===== MODE RINGAN (HP) =====
+    public var lite:Bool = #if mobile true #else false #end;
+    // note yang lebih jauh dari ini tidak dihitung (2600 = sekitar 1170 pixel).
+    // Naikkan kalau ada note yang terlihat muncul mendadak.
+    public var cullDistance:Float = 2600;
+
+    var isEditorPlay:Bool = false;
+    var positionList:Array<NotePositionData> = [];
+    var needSort:Bool = false;
+
 
     public function new(strumGroup:FlxTypedGroup<StrumNote>, notes:FlxTypedGroup<Note>,instance:MusicBeatState) 
     {
@@ -65,6 +75,7 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         this.strumGroup = strumGroup;
         this.notes = notes;
         this.instance = instance;
+        isEditorPlay = Std.isOfType(instance, states.editors.EditorPlayState);
         if (Std.isOfType(instance, PlayState))
             playStateInstance = cast instance; //so it just casts once
 
@@ -168,7 +179,7 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
             strumScaleX = 1*PlayState.daPixelZoom;
             strumScaleY = 1*PlayState.daPixelZoom;
         }
-        if (Std.isOfType(instance, states.editors.EditorPlayState) && ClientPrefs.data.middleScroll)
+        if (isEditorPlay && ClientPrefs.data.middleScroll)
         {
             switch (i)
             {
@@ -232,7 +243,7 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
             noteScaleX = 1*PlayState.daPixelZoom;
             noteScaleY = 1*PlayState.daPixelZoom;
         }
-        if (Std.isOfType(instance, states.editors.EditorPlayState) && ClientPrefs.data.middleScroll)
+        if (isEditorPlay && ClientPrefs.data.middleScroll)
         {
             switch (noteIndex)
             {
@@ -307,18 +318,21 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 
     private function getNotePositions()
     {
-        var notePositions:Array<NotePositionData> = [];
+        var notePositions = positionList;
+        notePositions.resize(0);
+        needSort = false;
+        var songSpeed = getCorrectScrollSpeed();
+        var canCull:Bool = lite && !inEditor;
 		for (pf in 0...playfields.length)
 		{
 			for (i in 0...strumGroup.members.length)
 			{
 				var strumData = getDataForStrum(i, pf);
+				if (strumData.z != 0) needSort = true;
 				notePositions.push(strumData);
 			}
 			for (i in 0...notes.members.length)
 			{
-				var songSpeed = getCorrectScrollSpeed();
-
 				var lane = getLane(i);
 				var sustainTimeThingy:Float = 0;
 
@@ -345,6 +359,9 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 
 				curPos = modifierTable.applyCurPosMods(lane, curPos, pf);
 
+				if (canCull && curPos < -cullDistance)
+					continue;
+
 				if ((notes.members[i].wasGoodHit || (notes.members[i].prevNote.wasGoodHit))
 					&& curPos >= 0
 					&& notes.members[i].isSustainNote)
@@ -363,20 +380,25 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 				// add offsets to data with modifiers
 				modifierTable.applyNoteMods(noteData, lane, curPos, pf);
 
+				if (noteData.z != 0) needSort = true;
+
 				// add position data to list
 				notePositions.push(noteData);
 			}
 		}
-		// sort by z before drawing
-		notePositions.sort(function(a, b)
+		// sort by z before drawing (dilewati kalau semua z = 0)
+		if (needSort)
 		{
-			if (a.z < b.z)
-				return -1;
-			else if (a.z > b.z)
-				return 1;
-			else
-				return 0;
-		});
+			notePositions.sort(function(a, b)
+			{
+				if (a.z < b.z)
+					return -1;
+				else if (a.z > b.z)
+					return 1;
+				else
+					return 0;
+			});
+		}
 		return notePositions;
     }
 
@@ -387,24 +409,20 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 		var changeX:Bool = noteData.z != 0;
 		var strumNote = strumGroup.members[noteData.index];
 
-		var thisNotePos;
 		if (changeX)
-			thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (strumNote.width / 2), noteData.y + (strumNote.height / 2),
+		{
+			var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (strumNote.width / 2), noteData.y + (strumNote.height / 2),
 				noteData.z * 0.001),
 				ModchartUtil.defaultFOV * (Math.PI / 180),
 				-(strumNote.width / 2),
 				-(strumNote.height / 2));
-		else
-			thisNotePos = new Vector3D(noteData.x, noteData.y, 0);
 
-		noteData.x = thisNotePos.x;
-		noteData.y = thisNotePos.y;
-		if (changeX)
-		{
+			noteData.x = thisNotePos.x;
+			noteData.y = thisNotePos.y;
 			noteData.scaleX *= (1 / -thisNotePos.z);
 			noteData.scaleY *= (1 / -thisNotePos.z);
 		}
-		
+
 		strumNote.skew.x = noteData.skewX;
 		strumNote.skew.y = noteData.skewY;
 
@@ -421,20 +439,16 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 		var changeX:Bool = noteData.z != 0;
 		var daNote = notes.members[noteData.index];
 
-		var thisNotePos;
 		if (changeX)
-			thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (daNote.width / 2) + ModchartUtil.getNoteOffsetX(daNote, instance),
+		{
+			var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (daNote.width / 2) + ModchartUtil.getNoteOffsetX(daNote, instance),
 				noteData.y + (daNote.height / 2), noteData.z * 0.001),
 				ModchartUtil.defaultFOV * (Math.PI / 180),
 				-(daNote.width / 2),
 				-(daNote.height / 2));
-		else
-			thisNotePos = new Vector3D(noteData.x, noteData.y, 0);
 
-		noteData.x = thisNotePos.x;
-		noteData.y = thisNotePos.y;
-		if (changeX)
-		{
+			noteData.x = thisNotePos.x;
+			noteData.y = thisNotePos.y;
 			noteData.scaleX *= (1 / -thisNotePos.z);
 			noteData.scaleY *= (1 / -thisNotePos.z);
 		}
