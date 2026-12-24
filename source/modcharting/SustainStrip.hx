@@ -10,9 +10,9 @@ class SustainStrip extends FlxStrip
         0,0, //top left
         1,0, //top right
         0,0.5, //half left
-        1,0.5, //half right    
+        1,0.5, //half right
         0,1, //bottom left
-        1,1, //bottom right 
+        1,1, //bottom right
     ];
     private static final noteIndices:Array<Int> = [
         0,1,2,1,3,2, 2,3,4,3,4,5
@@ -39,45 +39,30 @@ class SustainStrip extends FlxStrip
 
     public function constructVertices(noteData:NotePositionData, thisNotePos:Vector3D, nextHalfNotePos:NotePositionData, nextNotePos:NotePositionData, flipGraphic:Bool, reverseClip:Bool)
     {
-        var yOffset = -1; //fix small gaps
-        if (reverseClip)
-            yOffset *= -1;
+        // tulis langsung ke vertices: tanpa Array dan DrawData baru tiap frame
+        var width = daNote.frameWidth;
+        var halfWidth = width * (1 / -nextHalfNotePos.z) * noteData.scaleX;
 
-        var verts:Array<Float> = [];
         if (flipGraphic)
         {
-            verts.push(nextNotePos.x);
-            verts.push(nextNotePos.y); //slight offset to fix small gaps
-            verts.push(nextNotePos.x+(daNote.frameWidth*(1/-nextNotePos.z)*noteData.scaleX));
-            verts.push(nextNotePos.y);
-
-            verts.push(nextHalfNotePos.x);
-            verts.push(nextHalfNotePos.y);
-            verts.push(nextHalfNotePos.x+(daNote.frameWidth*(1/-nextHalfNotePos.z)*noteData.scaleX));
-            verts.push(nextHalfNotePos.y);
-
-            verts.push(thisNotePos.x);
-            verts.push(thisNotePos.y);
-            verts.push(thisNotePos.x+(daNote.frameWidth*(1/-thisNotePos.z)*nextNotePos.scaleX));
-            verts.push(thisNotePos.y);
+            setRow(0, nextNotePos.x, nextNotePos.y, width * (1 / -nextNotePos.z) * noteData.scaleX);
+            setRow(4, nextHalfNotePos.x, nextHalfNotePos.y, halfWidth);
+            setRow(8, thisNotePos.x, thisNotePos.y, width * (1 / -thisNotePos.z) * nextNotePos.scaleX);
         }
-        else 
+        else
         {
-            verts.push(thisNotePos.x);
-            verts.push(thisNotePos.y); //fliped this with the down ones (last) to test if it bugs of it fixes itself
-            verts.push(thisNotePos.x+(daNote.frameWidth*(1/-thisNotePos.z)*noteData.scaleX));
-            verts.push(thisNotePos.y);
-
-            verts.push(nextHalfNotePos.x);
-            verts.push(nextHalfNotePos.y);
-            verts.push(nextHalfNotePos.x+(daNote.frameWidth*(1/-nextHalfNotePos.z)*noteData.scaleX));
-            verts.push(nextHalfNotePos.y);
-
-            verts.push(nextNotePos.x);
-            verts.push(nextNotePos.y); //slight offset to fix small gaps
-            verts.push(nextNotePos.x+(daNote.frameWidth*(1/-nextNotePos.z)*nextNotePos.scaleX));
-            verts.push(nextNotePos.y);
+            setRow(0, thisNotePos.x, thisNotePos.y, width * (1 / -thisNotePos.z) * noteData.scaleX);
+            setRow(4, nextHalfNotePos.x, nextHalfNotePos.y, halfWidth);
+            setRow(8, nextNotePos.x, nextNotePos.y, width * (1 / -nextNotePos.z) * nextNotePos.scaleX);
         }
-        vertices = new DrawData(12, true, verts);
+    }
+
+    // satu baris = titik kiri dan titik kanan
+    private inline function setRow(i:Int, x:Float, y:Float, w:Float)
+    {
+        vertices[i] = x;
+        vertices[i + 1] = y;
+        vertices[i + 2] = x + w;
+        vertices[i + 3] = y;
     }
 }
