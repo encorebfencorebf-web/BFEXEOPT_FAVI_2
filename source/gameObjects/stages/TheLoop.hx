@@ -1,21 +1,9 @@
 package gameObjects.stages;
 
-#if !flash 
-import openfl.filters.ShaderFilter;
-#end
-import openfl.Lib;
 
 class TheLoop extends BaseStage
 {
-	public static var grayScale:FlxRuntimeShader = new FlxRuntimeShader(Shaders.grayScale, null, 120);
-	public static var legacyChrom:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.chromaticAberration, null, 120);
-	public static var legacyDistort:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.vcrDistortion, null, 120);
-	public static var legacyDefaultDistort:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.vcrDistortion, null, 120);
-	public static var legacyTiltshift:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.tiltshift, null, 120);
-	public static var legacyTiltshiftHUD:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.tiltshift, null, 120);
-	public static var legacyGreyscale:FlxRuntimeShader = new FlxRuntimeShader(LegacyShaders.greyscale, null, 120);
 
-	public var shaderAnim:Float = 0;
 
 	public var waltScreenThing:FlxSprite; // idk, this is needed too for some reason
 
@@ -44,61 +32,10 @@ class TheLoop extends BaseStage
 	{
 		game.gf.visible = false;
 
-		if (ClientPrefs.data.shaders)
-		{
-			switch (PlayState.SONG.song)
-			{
-				case 'Isolated Old' | 'Isolated Legacy' | 'Isolated Beta' | 'Lunacy Legacy' | 'Delusional Legacy':
-					for (sigmas in ['r', 'g', 'b']) legacyChrom.setFloat('${sigmas}Offset', 0.005);
 
-					legacyDistort.setFloat('glitchModifier', 1);
-					legacyDistort.setFloat('iTime', 0);
-					legacyDistort.setBool('perspectiveOn', true);
-					legacyDistort.setBool('vignetteMoving', true);
-					legacyDistort.setBool('scanlinesOn', true);
-					legacyDistort.setBool('vignetteOn', true);
-					legacyDistort.setBool('distortionOn', false);
-					legacyDistort.setFloatArray('iResolution', [Lib.current.stage.stageWidth, Lib.current.stage.stageHeight]);
-
-					legacyDefaultDistort.setFloat('glitchModifier', 0);
-					legacyDefaultDistort.setFloat('iTime', 0);
-					legacyDefaultDistort.setBool('perspectiveOn', true);
-					legacyDefaultDistort.setBool('vignetteMoving', true);
-					legacyDefaultDistort.setBool('scanlinesOn', true);
-					legacyDefaultDistort.setBool('vignetteOn', true);
-					legacyDefaultDistort.setBool('distortionOn', true);
-					legacyDefaultDistort.setFloatArray('iResolution', [Lib.current.stage.stageWidth, Lib.current.stage.stageHeight]);
-
-					legacyTiltshift.setFloat('bluramount', .5);
-					legacyTiltshiftHUD.setFloat('bluramount', .6);
-
-					legacyTiltshift.setFloat('center', 0);
-					legacyTiltshiftHUD.setFloat('center', 0);
-
-					if (!ClientPrefs.data.lowQuality)
-					{
-						camGame.setFilters([
-							new ShaderFilter(legacyChrom),
-							new ShaderFilter(legacyDistort),
-							new ShaderFilter(legacyGreyscale),
-						]);
-						
-						camHUD.setFilters([
-							new ShaderFilter(legacyChrom),
-							new ShaderFilter(legacyDefaultDistort),
-							new ShaderFilter(legacyTiltshiftHUD),
-							new ShaderFilter(legacyGreyscale),
-						]);
-					}
-					else
-					{
-						camGame.setFilters([new ShaderFilter(grayScale)]);
-						camHUD.setFilters([new ShaderFilter(grayScale)]);
-					}
-			}
-		}
-
-		waltScreenThing = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF000000);
+		waltScreenThing = new FlxSprite().makeGraphic(1, 1, 0xFF000000);
+		waltScreenThing.scale.set(FlxG.width, FlxG.height);
+		waltScreenThing.updateHitbox();
 		waltScreenThing.scrollFactor.set();
 		waltScreenThing.cameras = [camOther];
 		waltScreenThing.alpha = 0.001;
@@ -117,20 +54,7 @@ class TheLoop extends BaseStage
 			game.boyfriend.setPosition(500 + (game.boyfriend.curCharacter == 'bf-demon-old' ? 460 : game.boyfriend.curCharacter == 'bf-fake-legacy' ? 439 : 0), -320 + (game.boyfriend.curCharacter == 'bf-demon-old' ? 371.5 : game.boyfriend.curCharacter == 'bf-fake-legacy' ? 362 : 0));  // [resize_psych] boyfriend (500,-320) bf(+0,0), bf-demon-old(+460,371.5), bf-fake-legacy(+439,362)
 		}
 		
-		shaderAnim = Conductor.songPosition / 1000;
 
-		if (ClientPrefs.data.shaders)
-		{
-			switch(PlayState.SONG.song)
-			{
-				case 'Isolated Beta' | 'Isolated Legacy' | 'Isolated Old' | 'Lunacy Legacy' | 'Delusional Legacy':
-					legacyDistort.setFloat('iTime', shaderAnim);
-					legacyDistort.setFloatArray('iResolution', [Lib.current.stage.stageWidth, Lib.current.stage.stageHeight]);
-
-					legacyDefaultDistort.setFloat('iTime', shaderAnim);
-					legacyDefaultDistort.setFloatArray('iResolution', [Lib.current.stage.stageWidth, Lib.current.stage.stageHeight]);
-			}
-		}
 	}
 	
 	// For events

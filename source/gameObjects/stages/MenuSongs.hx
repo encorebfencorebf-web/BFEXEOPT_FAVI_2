@@ -75,6 +75,20 @@ class MenuSongs extends BaseStage
 		if (lights2 != null)
 			lights2.color = flashableObjects.color;
 
+		var i:Int = walkers.length - 1;
+		while (i >= 0)
+		{
+			var w:FlxSprite = walkers[i];
+			if ((w.velocity.x > 0 && w.x > FlxG.width + 120) || (w.velocity.x < 0 && w.x + w.width < -120))
+			{
+				walkers.splice(i, 1);
+				FlxTween.cancelTweensOf(w);
+				flashableObjects.remove(w, true);
+				w.destroy();
+			}
+			i--;
+		}
+
 		super.update(elapsed);
 	}
 
@@ -122,6 +136,7 @@ class MenuSongs extends BaseStage
 	}
 
 	var flashableObjects:FlxSpriteGroup;
+	var walkers:Array<FlxSprite> = [];
 	var lights1:FlxSprite;
 	var lights2:FlxSprite;
 	function generateBGVariant(songName:String)
@@ -534,5 +549,6 @@ class MenuSongs extends BaseStage
 		}
 
 		flashableObjects.insert(1, amWalkin);
+		walkers.push(amWalkin);
 	}
 }

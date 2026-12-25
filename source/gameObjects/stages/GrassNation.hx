@@ -1,8 +1,5 @@
 package gameObjects.stages;
 
-#if !flash 
-import openfl.filters.ShaderFilter;
-#end
 
 import lime.app.Application;
 
@@ -25,23 +22,15 @@ class GrassNation extends BaseStage
 	var heartTween:FlxTween;
 	var malfunctionTxt:FlxTween;
 
-	//SHADERS WOOOOOOOOOOOOOOOOO
-	public static var chromZoomShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.aberration, null, 150);
-	public static var chromNormalShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.aberrationDefault, null, 150);
-	public static var malFreakG:FlxRuntimeShader = new FlxRuntimeShader(Shaders.freakyGlitch, null, 120);
-	public static var malBG:FlxRuntimeShader = new FlxRuntimeShader(Shaders.malfunctionBGEffect, null, 120);
-	public static var blurShader:FlxRuntimeShader = new FlxRuntimeShader(Shaders.tiltShift, null, 120);
 
-	public static var blurEffect:Float = 0;
-	public var shaderAnim:Float = 0;
 
-	public static var blurTween:FlxTween;
 
 	override function create()
 	{	
 		if (!ClientPrefs.data.lowQuality)
 		{
-			var white:FlxSprite = new FlxSprite().makeGraphic(FlxG.width*5, FlxG.height*5, FlxColor.WHITE);
+			var white:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
+			white.scale.set(FlxG.width*5, FlxG.height*5);
 			white.scrollFactor.set(0, 0);
 			white.antialiasing = ClientPrefs.data.antialiasing;
 			white.screenCenter();
@@ -50,29 +39,21 @@ class GrassNation extends BaseStage
 			var grass1:FlxSprite = new FlxSprite(0, 0).loadGraphic(Paths.image(PlayState.pathway + 'grass4'));
 			grass1.scrollFactor.set(0.45, 0.45);
 			grass1.antialiasing = false;
-			if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-				grass1.shader = malBG;
 			add(grass1);
 
 			var grass2:FlxSprite = new FlxSprite(0, 0).loadGraphic(Paths.image(PlayState.pathway + 'grass3'));
 			grass2.scrollFactor.set(0.57, 0.57);
 			grass2.antialiasing = false;
-			if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-				grass2.shader = malBG;
 			add(grass2);
 
 			var grass3:FlxSprite = new FlxSprite(0, 0).loadGraphic(Paths.image(PlayState.pathway + 'grass2'));
 			grass3.scrollFactor.set(0.65, 0.65);
 			grass3.antialiasing = false;
-			if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-				grass3.shader = malBG;
 			add(grass3);
 
 			var grass4:FlxSprite = new FlxSprite(0, 0).loadGraphic(Paths.image(PlayState.pathway + 'grass1'));
 			grass4.scrollFactor.set(0.75, 0.75);
 			grass4.antialiasing = false;
-			if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-				grass4.shader = malBG;
 			add(grass4);
 
 			var ground:FlxBackdrop = new FlxBackdrop(Paths.image(PlayState.pathway + 'ground'), X, 0, 0);
@@ -151,7 +132,8 @@ class GrassNation extends BaseStage
 		}
 		else
 		{
-			var white:FlxSprite = new FlxSprite().makeGraphic(FlxG.width*5, FlxG.height*5, FlxColor.WHITE);
+			var white:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
+			white.scale.set(FlxG.width*5, FlxG.height*5);
 			white.scrollFactor.set(0, 0);
 			white.antialiasing = ClientPrefs.data.antialiasing;
 			white.screenCenter();
@@ -223,28 +205,6 @@ class GrassNation extends BaseStage
 
 		game.gf.visible = false;
 
-		if (ClientPrefs.data.shaders)
-		{
-			if(!ClientPrefs.data.lowQuality)
-			{
-				camGame.setFilters(
-				[
-					new ShaderFilter(chromZoomShader),
-					new ShaderFilter(blurShader),
-				]);
-				camHUD.setFilters(
-				[
-					new ShaderFilter(chromNormalShader),
-					new ShaderFilter(blurShader)
-				]);
-				
-				new flixel.util.FlxTimer().start(5, function(tmr)
-				{
-					camGame.setFilters([new ShaderFilter(chromZoomShader)]);
-					camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
-				});
-			}
-		}
 
 		if (ClientPrefs.data.downScroll)
 		{
@@ -277,27 +237,6 @@ class GrassNation extends BaseStage
 		crashLives.text = 'Lives: ${crashLivesCounter}';
 	}
 
-	override function update(elapsed:Float)
-	{
-		shaderAnim = Conductor.songPosition / 1000;
-		
-		if (ClientPrefs.data.shaders)
-		{
-			chromNormalShader.setFloat('rOffset', game.chromEffect / 20);
-			chromNormalShader.setFloat('bOffset', -game.chromEffect / 20);
-			if (!ClientPrefs.data.lowQuality)
-			{
-				chromZoomShader.setFloat('aberration', game.chromEffect);
-				chromZoomShader.setFloat('effectTime', game.chromEffect);
-				malFreakG.setFloat("iTime", shaderAnim);
-				malBG.setFloat("iTime", shaderAnim);
-				if (ClientPrefs.data.epilepsy)
-				{
-					blurShader.setFloat('bluramount', blurEffect);
-				}
-			}
-		}
-	}
 	
 	var staticTwn:FlxTween;
 	var staticTmr:Float = 1;
@@ -313,18 +252,6 @@ class GrassNation extends BaseStage
 					game.opponentCameraOffset[1] += flValue2;
 				}
 			case 'Add Mal Shaders':
-				if (ClientPrefs.data.shaders)
-				{
-					if (!ClientPrefs.data.lowQuality && ClientPrefs.data.epilepsy)
-					{
-						camGame.setFilters(
-							[
-								new ShaderFilter(chromZoomShader), 
-								new ShaderFilter(blurShader)
-							]);
-						camHUD.setFilters([new ShaderFilter(chromNormalShader), new ShaderFilter(blurShader)]);
-					}
-				}
 			case 'Malfunction Countdown':
 				switch(flValue1)
 				{
@@ -564,64 +491,6 @@ class GrassNation extends BaseStage
 				camGame.shake(0.008, 0.07);
 				camHUD.shake(0.015, 0.07);
 			}
-			if (ClientPrefs.data.shaders)
-			{			
-				if(!ClientPrefs.data.lowQuality && ClientPrefs.data.epilepsy)
-				{
-					camGame.setFilters([
-						new ShaderFilter(chromZoomShader),
-						new ShaderFilter(chromNormalShader),
-						new ShaderFilter(blurShader)
-					]);
-					camHUD.setFilters([
-						new ShaderFilter(chromNormalShader),
-						new ShaderFilter(blurShader)
-					]);
-				}
-				
-				game.chromEffect += 0.2;
-				blurEffect += 2.5;
-				
-				if (game.chromTween != null)
-					game.chromTween.cancel();
-				if (blurTween != null)
-					blurTween.cancel();
-
-				game.chromTween = FlxTween.tween(
-					game,
-					{
-						chromEffect: 0.0001
-					},
-					0.1,
-					{
-						ease: FlxEase.sineOut,
-						onComplete: function(twn:FlxTween)
-						{
-							game.chromTween = null;
-						}
-					}
-				);
-				blurTween = FlxTween.tween(
-					GrassNation,
-					{
-						blurEffect: 0.0
-					},
-					0.1,
-					{
-						ease: FlxEase.sineOut,
-						onComplete: function(twn:FlxTween)
-						{
-						
-							if(!ClientPrefs.data.lowQuality)
-							{
-								camGame.setFilters([new ShaderFilter(chromZoomShader), new ShaderFilter(chromNormalShader)]);
-								camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
-							}
-							blurTween = null;
-						}
-					}
-				);
-			}
 		}
 		else if (dad.curCharacter == 'malsquare-withFace')
 		{
@@ -631,64 +500,6 @@ class GrassNation extends BaseStage
 			{
 				camGame.shake(0.01, 0.07);
 				camHUD.shake(0.018, 0.07);
-			}
-			if (ClientPrefs.data.shaders)
-			{
-				if(!ClientPrefs.data.lowQuality && ClientPrefs.data.epilepsy)
-				{
-					camGame.setFilters([
-						new ShaderFilter(chromZoomShader),
-						new ShaderFilter(chromNormalShader),
-						new ShaderFilter(blurShader)
-					]);
-					camHUD.setFilters([
-						new ShaderFilter(chromNormalShader),
-						new ShaderFilter(blurShader)
-					]);
-				}
-				
-				game.chromEffect += 0.22;
-				blurEffect += 2.5;
-				
-				if (game.chromTween != null)
-					game.chromTween.cancel();
-				if (blurTween != null)
-					blurTween.cancel();
-
-				game.chromTween = FlxTween.tween(
-					game,
-					{
-						chromEffect: 0.0001
-					},
-					0.1,
-					{
-						ease: FlxEase.sineOut,
-						onComplete: function(twn:FlxTween)
-						{
-							game.chromTween = null;
-						}
-					}
-				);
-				blurTween = FlxTween.tween(
-					GrassNation,
-					{
-						blurEffect: 0.0
-					},
-					0.1,
-					{
-						ease: FlxEase.sineOut,
-						onComplete: function(twn:FlxTween)
-						{
-						
-							if(!ClientPrefs.data.lowQuality)
-							{
-								camGame.setFilters([new ShaderFilter(chromZoomShader), new ShaderFilter(chromNormalShader)]);
-								camHUD.setFilters([new ShaderFilter(chromNormalShader)]);
-							}
-							blurTween = null;
-						}
-					}
-				);
 			}
 		}
 	}

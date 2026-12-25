@@ -1,8 +1,5 @@
 package gameObjects.stages;
 
-#if !flash 
-import openfl.filters.ShaderFilter;
-#end
 
 class HealthBoostIcon extends FlxSprite
 {
@@ -51,10 +48,12 @@ class WaltStage extends BaseStage
 	public var mercyBoostIcon:HealthBoostIcon;
 	public var limitThing:Int = 0; // Default Value
 
-	public var shaderAnim:Float = 0;
+	var spaceButton:FlxSprite; // tombol SPACE untuk Android
+	var spaceLabel:FlxText;
+	var screenTarget:Float = -1;
+	var screenTwn:FlxTween;
 
-	public static var waltStatic:FlxRuntimeShader = new FlxRuntimeShader(Shaders.vhsFilter, null, 130);
-	public static var dramaticCamMovement:FlxRuntimeShader = new FlxRuntimeShader(Shaders.cameraMovement, null, 150);
+
 
 	//MERCY
 	var pissOfGlory:FlxSprite;
@@ -143,7 +142,7 @@ class WaltStage extends BaseStage
 		game.gf.visible = false;
 		add(waltGoop);
 
-		var waltInstructionsMain:FlxText = new FlxText(370, 500, 0, "Take Advantage of the SPACEBAR!", 30);
+		var waltInstructionsMain:FlxText = new FlxText(370, 500, 0, #if mobile "Tap the SPACE button!" #else "Take Advantage of the SPACEBAR!" #end, 30);
 		waltInstructionsMain.cameras = [game.fakeCam];
 		waltInstructionsMain.setFormat(Paths.font("splatter.otf"), 30);
 		waltInstructionsMain.alpha = 0;
@@ -156,7 +155,7 @@ class WaltStage extends BaseStage
 		waltSubTxt.alpha = 0;
 		waltSubTxt.scrollFactor.set();
 
-		inkFormWarning = new FlxText(0, 0, 0, "PRESS SPACE!", 15);
+		inkFormWarning = new FlxText(0, 0, 0, #if mobile "TAP SPACE!" #else "PRESS SPACE!" #end, 15);
 		inkFormWarning.setFormat(Paths.font("splatter.otf"), 50);
 		inkFormWarning.cameras = [game.fakeCam];
 		inkFormWarning.alpha = 0;
@@ -184,27 +183,19 @@ class WaltStage extends BaseStage
 			FlxTween.tween(waltSubTxt, {alpha: 0}, 1, {ease: FlxEase.quadInOut, startDelay: 8});
 		}
 
-		waltScreenThing = new FlxSprite(0, 0).makeGraphic(FlxG.width, FlxG.height, 0xFF000000);
+		waltScreenThing = new FlxSprite().makeGraphic(1, 1, 0xFF000000);
+		waltScreenThing.scale.set(FlxG.width, FlxG.height);
+		waltScreenThing.updateHitbox();
 		waltScreenThing.scrollFactor.set();
 		waltScreenThing.cameras = [camOther];
 		waltScreenThing.alpha = 0.001;
 		add(waltScreenThing);
 
-		if (ClientPrefs.data.shaders)
-		{
-			if (!ClientPrefs.data.lowQuality)
-			{
-				camGame.setFilters([
-					new ShaderFilter(waltStatic),
-					new ShaderFilter(dramaticCamMovement)
-				]);
-			}
-			else
-			{
-				camGame.setFilters([new ShaderFilter(dramaticCamMovement)]);
-			}
-			camHUD.setFilters([new ShaderFilter(dramaticCamMovement)]);
-		}
+		#if mobile
+		if (ClientPrefs.data.mechanics && !game.cpuControlled)
+			createSpaceButton();
+		#end
+
 
 		switch(PlayState.SONG.song)
 		{
@@ -237,13 +228,7 @@ class WaltStage extends BaseStage
 		}
 		game.boyfriend.setPosition(330, 300);
 		
-		shaderAnim = Conductor.songPosition / 1000;
 		
-		if (ClientPrefs.data.shaders)
-		{
-			waltStatic.setFloat('time', shaderAnim);
-			dramaticCamMovement.setFloat('time', shaderAnim);
-		}
 
 		pissOfGlory.alpha = FlxMath.lerp(pissOfGlory.alpha, FlxG.random.float(0.01, .37), .2);
 		greaterPiss.alpha = FlxMath.lerp(greaterPiss.alpha, FlxG.random.float(0.01, .37), .2);
@@ -251,117 +236,95 @@ class WaltStage extends BaseStage
 		if (ClientPrefs.data.mechanics)
 		{
 			spaceBarCounter.text = '${limitThing}';
-		
-			/*
-			* This set monitors the brightness of the screen based on the percentage of your health
-			* The original code was unoptimized asf, you can go see for yourself through the commit
-			* history, thx @Wither362 for the more simplified code!
-			*
-			* -DEMOLITIONDON96
-			*/
 
-			var healths:Array<Float> = [for (i in 1...21) i / 10]; // i dont really remember how were this done...
-			var alphas:Array<Float> = [
-				0.95, 0.90, 0.85, 0.80, 0.75, 0.70, 0.65, 0.60, 0.55, 0.50, 0.45, 0.40, 0.35, 0.30, 0.25, 0.20, 0.15, 0.10, 0.05, 0.0
-			];
-			var lastOne:Bool = true;
-			for (i in 0...healths.length)
-			{
-				if (lastOne)
-				{
-					lastOne = tweenWaltScreen(healths[i], alphas[i]);
-				}
-			}
+			updateWaltScreen();
 		}
 
-		if (!game.cpuControlled)
+		if (spaceButton != null)
+			spaceButton.alpha = FlxMath.lerp(spaceButton.alpha, limitThing > 0 ? 0.5 : 0.15, 0.15);
+
+		if (PlayState.curStage == 'waltRoom')
 		{
-			if (FlxG.keys.justPressed.SPACE)
+			if (!game.cpuControlled)
 			{
-				switch (PlayState.curStage)
-				{
-					case 'waltRoom':
-						if (limitThing > 0)
-						{
-							if (mercyTmr != null)
-								mercyTmr.cancel();
-
-							disabledDrain = true;
-							mercyTmr = new FlxTimer().start(1.2, function(tmr:FlxTimer)
-							{
-								disabledDrain = false;
-								mercyTmr = null;
-							});
-							game.healthThing += PlayState.SONG.song == "Mercy" ? 0.13*limitThing : 1.25; //you people wanted a buff, so here ya go lmfao!!!!!
-							limitThing -= 1;
-							var mathShit:Float = limitThing / initialCount;
-							switch (mathShit)
-							{
-								case 0.75 | 0.8: 
-									mercyBoostIcon.animation.play("phase2-transition");
-								case 0.35 | 0.3: 
-									mercyBoostIcon.animation.play("phase3-transition");
-								case 0: 
-									mercyBoostIcon.animation.play("phase4-transition");
-							}
-						}
-					
-					default:
-						// nothing
-				}
+				if (spacePressed()) useMercy();
 			}
-		} else {
-			switch (PlayState.SONG.song)
-			{
-				default:
-					//nothing
-			}
-			
-			switch (PlayState.curStage)
-			{
-				case 'waltRoom':
-					if (game.healthThing < 0.25 && limitThing > 0)
-					{
-						if (mercyTmr != null)
-							mercyTmr.cancel();
-
-						disabledDrain = true;
-						mercyTmr = new FlxTimer().start(1.2, function(tmr:FlxTimer)
-						{
-							disabledDrain = false;
-							mercyTmr = null;
-						});
-						game.healthThing += PlayState.SONG.song == "Mercy" ? 0.13*limitThing : 1.25; //you people wanted a buff, so here ya go lmfao!!!!!
-						limitThing -= 1;
-						var mathShit:Float = limitThing / initialCount;
-						switch (mathShit)
-						{
-							case 0.75 | 0.8: 
-								mercyBoostIcon.animation.play("phase2-transition");
-							case 0.35 | 0.3: 
-								mercyBoostIcon.animation.play("phase3-transition");
-							case 0: 
-								mercyBoostIcon.animation.play("phase4-transition");
-						}
-					}
-					
-				default:
-					// nothing
-			}
+			else if (game.healthThing < 0.25) useMercy();
 		}
 	}
 
-	/**
-	* The better and simplified Walt gimmick
-	*
-	* @author Wither362
-	*/
-	public function tweenWaltScreen(percentage:Float, alpha:Float):Bool {
-		if (game.healthThing <= percentage)
-			FlxTween.tween(waltScreenThing, {alpha: alpha}, 0.15, {ease: FlxEase.sineInOut});
-		else
-			return true;
+	function createSpaceButton()
+	{
+		spaceButton = new FlxSprite(FlxG.width - 220, 180).makeGraphic(190, 120, FlxColor.WHITE);
+		spaceButton.scrollFactor.set();
+		spaceButton.cameras = [game.fakeCam];
+		spaceButton.alpha = 0.5;
+		add(spaceButton);
+
+		spaceLabel = new FlxText(spaceButton.x, spaceButton.y + 38, 190, "SPACE", 36);
+		spaceLabel.setFormat(Paths.font("splatter.otf"), 36, FlxColor.BLACK, CENTER);
+		spaceLabel.scrollFactor.set();
+		spaceLabel.cameras = [game.fakeCam];
+		add(spaceLabel);
+	}
+
+	function spacePressed():Bool
+	{
+		if (FlxG.keys.justPressed.SPACE) return true;
+
+		#if mobile
+		if (spaceButton != null)
+			for (touch in FlxG.touches.list)
+				if (touch.justPressed && touch.overlaps(spaceButton, game.fakeCam))
+				{
+					spaceButton.alpha = 1;
+					return true;
+				}
+		#end
+
 		return false;
+	}
+
+	function useMercy()
+	{
+		if (limitThing <= 0) return;
+
+		if (mercyTmr != null)
+			mercyTmr.cancel();
+
+		disabledDrain = true;
+		mercyTmr = new FlxTimer().start(1.2, function(tmr:FlxTimer)
+		{
+			disabledDrain = false;
+			mercyTmr = null;
+		});
+		game.healthThing += PlayState.SONG.song == "Mercy" ? 0.13 * limitThing : 1.25;
+		limitThing -= 1;
+
+		var ratio:Float = limitThing / initialCount;
+		switch (ratio)
+		{
+			case 0.75 | 0.8:
+				mercyBoostIcon.animation.play("phase2-transition");
+			case 0.35 | 0.3:
+				mercyBoostIcon.animation.play("phase3-transition");
+			case 0:
+				mercyBoostIcon.animation.play("phase4-transition");
+		}
+	}
+
+	// gelapkan layar sesuai darah; tween hanya dibuat saat tingkatnya berubah
+	function updateWaltScreen()
+	{
+		var step:Int = Std.int(Math.max(Math.ceil(game.healthThing * 10 - 0.0001) - 1, 0));
+		if (step >= 20) return;
+
+		var target:Float = step == 19 ? 0 : 0.95 - step * 0.05;
+		if (target == screenTarget) return;
+		screenTarget = target;
+
+		if (screenTwn != null) screenTwn.cancel();
+		screenTwn = FlxTween.tween(waltScreenThing, {alpha: target}, 0.15, {ease: FlxEase.sineInOut});
 	}
 
 	// For events

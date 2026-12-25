@@ -1,14 +1,9 @@
 package gameObjects.stages;
 
-#if !flash 
-import openfl.filters.ShaderFilter;
-#end
 
 class SmilesOffice extends BaseStage
 {
-	public static var staticEffect:FlxRuntimeShader = new FlxRuntimeShader(Shaders.tvStatic, null, 120);
 
-	public var shaderAnim:Float = 0;
 	
 	override function create()
 	{
@@ -41,22 +36,6 @@ class SmilesOffice extends BaseStage
 		funiLight.active = false;
 		add(funiLight);
 
-		if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-		{
-			camGame.setFilters([
-				new ShaderFilter(staticEffect)
-			]);
-		}
 	}
 
-	override function update(elapsed:Float)
-	{
-		shaderAnim = Conductor.songPosition / 1000;
-		
-		if (ClientPrefs.data.shaders && !ClientPrefs.data.lowQuality)
-		{
-			staticEffect.setFloat('uTime', shaderAnim);
-			staticEffect.setFloat('iTime', shaderAnim);
-		}
-	}
 }

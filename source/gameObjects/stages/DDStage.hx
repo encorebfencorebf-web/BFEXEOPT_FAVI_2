@@ -1,9 +1,6 @@
 package gameObjects.stages;
 
 import flixel.graphics.FlxGraphic;
-#if !flash
-import openfl.filters.ShaderFilter;
-#end
 
 class DDStage extends BaseStage
 {
@@ -29,10 +26,6 @@ class DDStage extends BaseStage
 	public static var satanIconPulse:HealthIcon;
 	var pulseRate:Float = 0;
 
-	// shader ringan
-	var gameFX:LiteFX;
-	var hudFX:LiteFX;
-	var hudOn:Bool = false;
 
 	var warmSprites:Array<FlxSprite> = [];
 	var warmFrames:Int = 0;
@@ -126,14 +119,6 @@ class DDStage extends BaseStage
 		secondIcon.destroy();
 		warmFrames = 10;
 
-		if (ClientPrefs.data.shaders)
-		{
-			gameFX = new LiteFX(0.7, 0.08);
-			hudFX = new LiteFX();
-			camGame.setFilters([new ShaderFilter(gameFX)]);
-			camHUD.setFilters([new ShaderFilter(hudFX)]);
-			hudOn = true;
-		}
 	}
 
 	function warmUp(graphic:FlxGraphic)
@@ -341,32 +326,9 @@ class DDStage extends BaseStage
 						FlxTween.tween(game.dad.colorTransform, {redMultiplier: 1, blueMultiplier: 1, greenMultiplier: 1}, 2, {ease: FlxEase.circInOut});
 				}
 
-			case 'Tween Chromatic Abberation':
-				var info:Array<String> = value2.split(',');
-				if (ClientPrefs.data.shaders)
-				{
-					switch (value1.toLowerCase())
-					{
-						case 'tween':
-							game.chromEffect = Std.parseFloat(info[0]);
-							chromTo(0.0001, Std.parseFloat(info[1]));
-						case 'zoom':
-							chromTo(Std.parseFloat(info[0]), Std.parseFloat(info[1]));
-						case 'set':
-							game.chromEffect = Std.parseFloat(info[0]);
-					}
-				}
 		}
 	}
 
-	function chromTo(value:Float, time:Float)
-	{
-		if (game.chromTween != null) game.chromTween.cancel();
-		game.chromTween = FlxTween.tween(game, {chromEffect: value}, time, {
-			ease: FlxEase.sineOut,
-			onComplete: function(_) game.chromTween = null
-		});
-	}
 
 	function setVideosPaused(pause:Bool)
 	{
@@ -430,28 +392,9 @@ class DDStage extends BaseStage
 		}
 
 		super.update(elapsed);
-
-		updateShader();
 		updateSkip(elapsed);
 	}
 
-	function updateShader()
-	{
-		if (gameFX == null) return;
-
-		var offset:Float = game.chromEffect / 70;
-		gameFX.setFloat('uChrom', offset);
-
-		if (warmFrames > 0) return;
-
-		var wantHud:Bool = game.chromEffect > (hudOn ? 0.015 : 0.03);
-		if (wantHud != hudOn)
-		{
-			hudOn = wantHud;
-			camHUD.setFilters(wantHud ? [new ShaderFilter(hudFX)] : []);
-		}
-		if (hudOn) hudFX.setFloat('uChrom', offset);
-	}
 
 	function updateSkip(elapsed:Float)
 	{

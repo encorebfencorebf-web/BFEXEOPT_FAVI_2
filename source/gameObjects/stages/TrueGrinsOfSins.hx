@@ -1,18 +1,10 @@
 package gameObjects.stages;
 
-#if !flash 
-import openfl.filters.ShaderFilter;
-#end
-import shaders.OutlineEffect;
 
 class TrueGrinsOfSins extends BaseStage
 {
-	var staticEffect:FlxRuntimeShader = new FlxRuntimeShader(Shaders.tvStatic, null, 120);
 
-	var outline:OutlineEffect = new OutlineEffect();
-	var noteOutline:OutlineEffect = new OutlineEffect();
 
-	public var shaderAnim:Float = 0;
 
 	var funiLight:FlxSprite;
 
@@ -23,8 +15,6 @@ class TrueGrinsOfSins extends BaseStage
 		game.cameraSpeed = 2.5;
 		PlayState.isGreyscale = true;
 
-		outline.thickness = 4.5;
-		noteOutline.thickness = 2.25;
 
 		var office:FlxSprite = new FlxSprite(-500, -300).loadGraphic(Paths.image(PlayState.pathway + 'office'));
 		office.antialiasing = true;
@@ -57,27 +47,8 @@ class TrueGrinsOfSins extends BaseStage
 		add(funiLight);
 		funiLight.scale.set(0.85, 0.8);
 
-		if (ClientPrefs.data.shaders)
-		{
-			if (!ClientPrefs.data.lowQuality)
-			{
-				camGame.setFilters([
-					new ShaderFilter(staticEffect)
-				]);
-			}
-		}
 	}
 
-	override function update(elapsed:Float)
-	{
-		shaderAnim = Conductor.songPosition / 1000;
-		
-		if (ClientPrefs.data.shaders)
-		{
-			staticEffect.setFloat('uTime', shaderAnim);
-			staticEffect.setFloat('iTime', shaderAnim);
-		}
-	}
 
 	var skyTwn:FlxTween;
 	// For events
@@ -89,17 +60,11 @@ class TrueGrinsOfSins extends BaseStage
 				switch (value1.toLowerCase())
 				{
 					case 'add':
-						game.boyfriend.shader = outline.shader;
-						game.dad.shader = outline.shader;
 					case 'remove':
-						game.boyfriend.shader = null;
-						game.dad.shader = null;	
 					case 'addlight':
 						funiLight.alpha = 0.6;
-						camHUD.setFilters([]);
 					case 'killlight':
 						funiLight.alpha = 0.0001;
-						camHUD.setFilters([new ShaderFilter(noteOutline.shader)]);
 				}
 				
 		}
