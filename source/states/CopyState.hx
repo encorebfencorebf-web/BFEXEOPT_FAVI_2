@@ -32,6 +32,8 @@ class CopyState extends MusicBeatState
 	var shouldCopy:Bool = false;
 	var canUpdate:Bool = true;
 	var loopTimes:Int = 0;
+	var waitingOk:Bool = false; // true saat pesan "Ekstrak selesai" tampil
+	var okDelay:Float = 0.5; // jeda supaya tidak langsung terpencet
 
 	override function create()
 	{
@@ -90,7 +92,13 @@ class CopyState extends MusicBeatState
 						backend.FileLog.write('  ' + f);
 				}
 				backend.FileLog.write('CopyState: selesai');
-				MusicBeatState.switchState(new TitleState());
+
+				// kalau tidak ada file baru yang berhasil disalin, langsung masuk game
+				// (supaya tidak keluar terus-terusan gara-gara file yang selalu gagal)
+				if (loopTimes - failedFiles.length > 0)
+					showDonePopup();
+				else
+					MusicBeatState.switchState(new TitleState());
 			}
 
 			if (loopTimes >= maxLoopTimes)
@@ -99,6 +107,52 @@ class CopyState extends MusicBeatState
 				loadedText.text = '$loopTimes/$maxLoopTimes';
 		}
 		super.update(elapsed);
+
+		if (waitingOk)
+		{
+			if (okDelay > 0)
+				okDelay -= elapsed;
+			else if (okPressed())
+			{
+				waitingOk = false;
+				backend.FileLog.write('CopyState: OK ditekan, game ditutup');
+				Sys.exit(0);
+			}
+		}
+	}
+
+	function showDonePopup():Void
+	{
+		add(new FlxSprite().makeGraphic(FlxG.width, FlxG.height, 0xFF101010));
+
+		var message:FlxText = new FlxText(0, FlxG.height * 0.28, FlxG.width,
+			'Ekstrak selesai!\nTekan OK, lalu buka lagi gamenya.', 36);
+		message.alignment = CENTER;
+		add(message);
+
+		var okButton:FlxSprite = new FlxSprite().makeGraphic(260, 100, 0xFFFFFFFF);
+		okButton.screenCenter(X);
+		okButton.y = FlxG.height * 0.6;
+		add(okButton);
+
+		var okText:FlxText = new FlxText(okButton.x, okButton.y + 24, okButton.width, 'OK', 40);
+		okText.alignment = CENTER;
+		okText.color = 0xFF000000;
+		add(okText);
+
+		waitingOk = true;
+	}
+
+	// tap di mana saja dihitung OK, supaya tetap jalan walaupun posisi sentuh bergeser
+	function okPressed():Bool
+	{
+		#if mobile
+		for (touch in FlxG.touches.list)
+			if (touch.justReleased)
+				return true;
+		#end
+
+		return FlxG.mouse.justReleased || FlxG.keys.justPressed.ENTER;
 	}
 
 	public function copyAsset()
