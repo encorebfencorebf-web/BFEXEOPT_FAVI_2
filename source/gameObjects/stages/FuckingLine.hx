@@ -4,7 +4,8 @@ class FuckingLine extends BaseStage
 {
 	override function create()
 	{
-		var whiteVoid:FlxSprite = new FlxSprite().makeGraphic(FlxG.width * 5, FlxG.height * 5, FlxColor.WHITE);
+		var whiteVoid:FlxSprite = new FlxSprite().makeGraphic(1, 1, FlxColor.WHITE);
+		whiteVoid.scale.set(FlxG.width * 5, FlxG.height * 5);
 		whiteVoid.screenCenter();
 		add(whiteVoid);
 
@@ -15,7 +16,7 @@ class FuckingLine extends BaseStage
 	
 	override public function createPost() 
 	{
-		game.dad.setPosition(-400, -150);
+		game.dad.setPosition(50, 300); // [resize_psych] dad (-400,-150) +450,450
 		game.boyfriend.setPosition(900, 300);
 		game.gf.visible = false;
 	}
