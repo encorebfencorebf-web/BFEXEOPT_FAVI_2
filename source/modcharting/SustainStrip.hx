@@ -1,8 +1,10 @@
 package modcharting;
 
-import flixel.graphics.tile.FlxDrawTrianglesItem.DrawData;
-import openfl.geom.Vector3D;
+import flixel.FlxG;
 import flixel.FlxStrip;
+import flixel.graphics.FlxGraphic;
+import openfl.geom.Vector3D;
+import gameObjects.ui.notes.Note;
 
 class SustainStrip extends FlxStrip
 {
@@ -26,7 +28,7 @@ class SustainStrip extends FlxStrip
         this.daNote = daNote;
         daNote.alpha = 1;
         super(0,0);
-        loadGraphic(daNote.updateFramePixels());
+        loadGraphic(ambilGambar(daNote));
         shader = daNote.shader;
         for (uv in noteUV)
         {
@@ -37,24 +39,32 @@ class SustainStrip extends FlxStrip
             indices.push(ind);
     }
 
+    // potongan dengan frame yang sama memakai satu gambar bersama (hemat RAM)
+    static function ambilGambar(note:Note):FlxGraphic
+    {
+        var key:String = 'sustain_' + note.graphic.key + note.frame.frame.toString() + note.flipX + note.flipY;
+        var gambar:FlxGraphic = FlxG.bitmap.get(key);
+        if (gambar == null)
+            gambar = FlxG.bitmap.add(note.updateFramePixels().clone(), false, key);
+        return gambar;
+    }
+
+    // nextHalfNotePos boleh null (mode ringan): titik tengah dihitung dari kedua ujung
     public function constructVertices(noteData:NotePositionData, thisNotePos:Vector3D, nextHalfNotePos:NotePositionData, nextNotePos:NotePositionData, flipGraphic:Bool, reverseClip:Bool)
     {
-        // tulis langsung ke vertices: tanpa Array dan DrawData baru tiap frame
         var width = daNote.frameWidth;
-        var halfWidth = width * (1 / -nextHalfNotePos.z) * noteData.scaleX;
+        var lebarIni = width * (1 / -thisNotePos.z) * (flipGraphic ? nextNotePos.scaleX : noteData.scaleX);
+        var lebarUjung = width * (1 / -nextNotePos.z) * (flipGraphic ? noteData.scaleX : nextNotePos.scaleX);
+        var atas:Int = flipGraphic ? 8 : 0;
+        var bawah:Int = flipGraphic ? 0 : 8;
 
-        if (flipGraphic)
-        {
-            setRow(0, nextNotePos.x, nextNotePos.y, width * (1 / -nextNotePos.z) * noteData.scaleX);
-            setRow(4, nextHalfNotePos.x, nextHalfNotePos.y, halfWidth);
-            setRow(8, thisNotePos.x, thisNotePos.y, width * (1 / -thisNotePos.z) * nextNotePos.scaleX);
-        }
+        setRow(atas, thisNotePos.x, thisNotePos.y, lebarIni);
+        setRow(bawah, nextNotePos.x, nextNotePos.y, lebarUjung);
+
+        if (nextHalfNotePos != null)
+            setRow(4, nextHalfNotePos.x, nextHalfNotePos.y, width * (1 / -nextHalfNotePos.z) * noteData.scaleX);
         else
-        {
-            setRow(0, thisNotePos.x, thisNotePos.y, width * (1 / -thisNotePos.z) * noteData.scaleX);
-            setRow(4, nextHalfNotePos.x, nextHalfNotePos.y, halfWidth);
-            setRow(8, nextNotePos.x, nextNotePos.y, width * (1 / -nextNotePos.z) * nextNotePos.scaleX);
-        }
+            setRow(4, (thisNotePos.x + nextNotePos.x) * 0.5, (thisNotePos.y + nextNotePos.y) * 0.5, (lebarIni + lebarUjung) * 0.5);
     }
 
     // satu baris = titik kiri dan titik kanan
