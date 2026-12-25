@@ -1153,6 +1153,8 @@ class PlayState extends MusicBeatState
 					scratch.frames = Paths.getSparrowAtlas('favi/filters/scratchShit');
 					scratch.animation.addByPrefix('e', 'scratch thing', 24, true);
 					scratch.animation.play('e');
+					scratch.setGraphicSize(FlxG.width, FlxG.height); // penuhi layar lagi
+					scratch.updateHitbox();
 					scratch.cameras = [camHUD];
 					add(scratch);
 				
@@ -1161,6 +1163,8 @@ class PlayState extends MusicBeatState
 					scratch.frames = Paths.getSparrowAtlas('favi/filters/scratchShit');
 					scratch.animation.addByPrefix('e', 'scratch thing', 24, true);
 					scratch.animation.play('e');
+					scratch.setGraphicSize(FlxG.width, FlxG.height); // penuhi layar lagi
+					scratch.updateHitbox();
 					scratch.cameras = [camOther];
 					add(scratch);
 			}
@@ -4992,7 +4996,7 @@ class PlayState extends MusicBeatState
 	// [ringan] ubah ke true kalau mau menyalakan lagi
 	var showPopUp:Bool = false; // popup rating dan combo
 	var showSplash:Bool = false; // cipratan not
-	var showScreenFX:Bool = false; // gradient dan goresan film
+	var showScreenFX:Bool = true; // gradient dan goresan film
 
 	// Stores Ratings and Combo Sprites in a group
 	public var comboGroup:FlxSpriteGroup;
