@@ -64,7 +64,7 @@ class CharacterMenu extends MusicBeatState
         name.camera = hud;
         name.screenCenter(X);
 
-        for (i in [bg, book1, book2, ui, control, control2, spotlight])
+        for (i in [bg, book1, book2, ui, spotlight, control, control2])
         {
             i.screenCenter();
             i.antialiasing = ClientPrefs.data.antialiasing;
