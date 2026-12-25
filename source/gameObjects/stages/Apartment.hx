@@ -27,45 +27,20 @@ class Apartment extends BaseStage
 
 	public var shaderAnim:Float = 0;
 
+	#if mobile
+	var dodgePad:TouchPad; // tombol dodge
+	#end
+
 	var relapseEndNotes:Array<String> = [
-		"ah",
-		"eh",
-		"ah",
-		"eh",
-		"oo",
-		"o",
-		"o",
-		"ah",
-		"ehh",
-		"ooo",
-		"ahh",
-		"eee",
-		"ah",
-		"ah",
-		"e",
-		"ah",
-		"ah",
-		"ah",
-		"ee",
-		"o",
-		"eh",
-		"o",
-		"e",
-		"oh",
-		"e",
-		"oh",
-		"e",
-		"ah",
-		"ehh",
-		"ahh",
-		"ahh",
-		"ee",
-		"ohhh"
+		"ah", "eh", "ah", "eh", "oo", "o", "o", "ah", "ehh", "ooo", "ahh",
+		"eee", "ah", "ah", "e", "ah", "ah", "ah", "ee", "o", "eh", "o",
+		"e", "oh", "e", "oh", "e", "ah", "ehh", "ahh", "ahh", "ee", "ohhh"
 	];
 	var theFireRises:FlxSprite; // OHHHHHH SINISTER MINDS REFRENCE!!! -- (malyplus)
 	var sinsEnd:Bool = false;
 	var blackScreen:FlxSprite; // for cool efect trust
 	var staticg:FlxSprite;
+
 	override function create()
 	{
 		game.defaultCamZoom = PlayState.SONG.song == "Cycled Sins" ? 0.46 : 0.6;
@@ -104,17 +79,16 @@ class Apartment extends BaseStage
 		if (PlayState.SONG.song == "Cycled Sins Legacy") bg1.animation.play('idle');
 		add(bg1);
 
-		bg2 = new FlxSprite(0, 50).loadGraphic(Paths.image(PlayState.pathway + 'relapse2'));
-		bg2.scale.set(7, 7);
-		bg2.antialiasing = false;
-		bg2.visible = false;
-		add(bg2);
+		// bg2 hanya dimuat untuk Legacy (hemat RAM)
+		if (PlayState.SONG.song == "Cycled Sins Legacy")
+		{
+			bg2 = new FlxSprite(0, 50).loadGraphic(Paths.image(PlayState.pathway + 'relapse2'));
+			bg2.scale.set(7, 7);
+			bg2.antialiasing = false;
+			bg2.visible = false;
+			add(bg2);
+		}
 
-		// optimization? or no idek
-		if (PlayState.SONG.song != "Cycled Sins Legacy"){
-			remove(bg2);
-			bg2 = null;
-		}  
 		blackScreen = new FlxSprite().makeGraphic(FlxG.width, FlxG.height, FlxColor.BLACK);
 		add(blackScreen);
 		blackScreen.scrollFactor.set(0,0);
@@ -134,15 +108,13 @@ class Apartment extends BaseStage
 		staticg.screenCenter();
 		add(staticg);
 		staticg.cameras = [game.camOther];
-		game.camGame.pixelPerfectRender = true;
-		camGame.pixelPerfectRender = true;
 	}
 
 	override function createPost()
 	{
 		if (PlayState.SONG.song == "Cycled Sins Legacy") game.gf.visible = false;
 		game.dad.setPosition(-1000, 270);
-    	game.boyfriend.setPosition(590, 250);
+		game.boyfriend.setPosition(590, 250);
 
 		dodgeWarning = new FlxSprite(1080, 540).loadGraphic(Paths.image('favi/ui/dodgeSins/cycledWarn' + (FlxG.random.bool(2) ? "-alt" : "")));
 		dodgeWarning.antialiasing = false;
@@ -166,10 +138,7 @@ class Apartment extends BaseStage
 			relapseIconLol.scale.set(0.85, 0.85);
 			relapseIconLol.alpha = 0.001;
 			add(relapseIconLol);
-		}
 
-		if (PlayState.SONG.song == "Cycled Sins")
-		{
 			game.camBars.fade(FlxColor.BLACK, 0.0001);
 			camHUD.alpha = 0.001;
 		}
@@ -179,102 +148,82 @@ class Apartment extends BaseStage
 			case 'Cycled Sins Legacy':
 				chromZoomShader.setFloat('aberration', 0.12);
 				chromZoomShader.setFloat('effectTime', 0.24);
-				camGame.setFilters(
-				[
-					new ShaderFilter(dramaticCamMovement)
-				]);
-				camHUD.setFilters([new ShaderFilter(grayScale)]);
+				if (ClientPrefs.data.shaders)
+				{
+					camGame.setFilters([new ShaderFilter(dramaticCamMovement)]);
+					camHUD.setFilters([new ShaderFilter(grayScale)]);
+				}
 		}
+
+		#if mobile
+		if (ClientPrefs.data.mechanics && !game.cpuControlled)
+		{
+			dodgePad = new TouchPad("NONE", "A", NONE);
+			dodgePad.alpha = ClientPrefs.data.controlsAlpha;
+			dodgePad.cameras = [game.luaTpadCam];
+			add(dodgePad);
+		}
+		#end
 	}
 
 	override function opponentNoteHit(note:Note)
 	{
-		if (sinsEnd && !note.isSustainNote)
+		if (sinsEnd && !note.isSustainNote && relapseEndNotes.length > 0)
 		{
-			var text:FlxText = new FlxText(-750, 490, 150, relapseEndNotes[0]);
+			var text:FlxText = new FlxText(-750, 490, 150, relapseEndNotes.shift());
 			text.setFormat(Paths.font("freeplayDisneyFont.ttf"), 70, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
-			//trace(relapseEndNotes);
 			addBehindDad(text);
-			FlxTween.tween(text, {x: text.x - FlxG.random.int(-150, 150), y: text.y - 700, alpha: 0, angle: FlxG.random.int(-20, 20)}, 2, {ease: FlxEase.sineOut});
-			relapseEndNotes.shift();
+			FlxTween.tween(text, {x: text.x - FlxG.random.int(-150, 150), y: text.y - 700, alpha: 0, angle: FlxG.random.int(-20, 20)}, 2, {
+				ease: FlxEase.sineOut,
+				onComplete: function(twn:FlxTween)
+				{
+					text.kill();
+					game.remove(text, true);
+					text.destroy(); // bebaskan memori
+				}
+			});
 		}
 	}
 
 	override function update(elapsed:Float)
 	{
 		shaderAnim = Conductor.songPosition / 1000;
-		
-		if (PlayState.SONG.song == "Cycled Sins")
+
+		if (relapseIconLol != null)
 		{
 			relapseIconLol.x = game.iconP2.x;
 			relapseIconLol.y = game.iconP2.y;
 		}
 
-		detectSpace(game.cpuControlled);
+		detectSpace();
 
-		switch (PlayState.SONG.song)
+		if (PlayState.SONG.song == 'Cycled Sins Legacy' && ClientPrefs.data.shaders)
 		{
-			case 'Cycled Sins Legacy':
-				if (ClientPrefs.data.shaders)
-				{
-					redVignette.setFloat('time', shaderAnim);
-					dramaticCamMovement.setFloat('time', shaderAnim);
-					staticEffect.setFloat('uTime', shaderAnim);
-					staticEffect.setFloat('iTime', shaderAnim);
-				}
+			redVignette.setFloat('time', shaderAnim);
+			dramaticCamMovement.setFloat('time', shaderAnim);
+			staticEffect.setFloat('uTime', shaderAnim);
+			staticEffect.setFloat('iTime', shaderAnim);
 		}
 	}
-	public function detectSpace(isAutoplay:Bool = false)
+
+	public function detectSpace()
 	{
-		if (!game.cpuControlled)
-		{
-			if (FlxG.keys.justPressed.SPACE)
-			{
-				switch (PlayState.SONG.song)
-				{
-					default:
-						// nothing
-				}
+		var tekan:Bool = FlxG.keys.justPressed.SPACE;
+		#if mobile
+		if (dodgePad != null && dodgePad.buttonA.justPressed) tekan = true;
+		#end
 
-				switch (PlayState.curStage)
-				{
-					case 'apartment':
-						if (shootin)
-							dodged = true;
-
-					default:
-						// nothing
-				}
-			}
-		} else {
-			switch (PlayState.SONG.song)
-			{
-				default:
-					//nothing
-			}
-			
-			switch (PlayState.curStage)
-			{
-				case 'apartment':
-					if (shootin)
-						dodged = true;
-				
-				default:
-					// nothing
-			}
-		}
+		if (shootin && (tekan || game.cpuControlled))
+			dodged = true;
 	}
 
 	public var uhhTurnBackNormalOrSmth:Void->Void;
 	/**
 		* # **The Cycled Sins Gimmick**
 		*
-		* As you can see, it's different than how it was before, it can actually be
-		* used now without the need of a fucking event or some shit, so, have fun lol
-		*
 		* @param reactionTime - Amount of time you have to react before he shoots you
 		* @param damageAmount - how much health it'll remove if you fail to dodge
-		*  @param doubleBarrel - if Relapse Mouse shoots twice instead of once
+		* @param doubleBarrel - if Relapse Mouse shoots twice instead of once
 		*
 		* @author DEMOLITIONDON96
 		*/
@@ -348,7 +297,7 @@ class Apartment extends BaseStage
 		FlxG.sound.play(Paths.sound('funkinAVI/relapseMechs/Reload'), 0.4);
 		if (PlayState.SONG.song == "Cycled Sins Legacy") game.dad.playAnim("reload", true);
 		game.dad.specialAnim = true;
-		
+
 		new FlxTimer().start(reactionTime, function(tmr:FlxTimer)
 		{
 			FlxG.sound.play(Paths.sound('funkinAVI/relapseMechs/Shoot'), 0.4);
@@ -357,13 +306,14 @@ class Apartment extends BaseStage
 			new FlxTimer().start(0.1, function(tmr:FlxTimer)
 			{
 				game.boyfriend.playAnim('dodge');
-				
 				dodged = false;
 				shootin = false;
 			});
 		});
 	}
+
 	var staticShit:Float = 0.1;
+
 	// For events
 	override function eventCalled(eventName:String, value1:String, value2:String, flValue1:Null<Float>, flValue2:Null<Float>, strumTime:Float)
 	{
@@ -373,26 +323,27 @@ class Apartment extends BaseStage
 				var triggerInfo:Array<String> = value1.split(',');
 				if (ClientPrefs.data.mechanics)
 				{
-					relapseGimmick(Std.parseFloat(triggerInfo[0]), Std.parseFloat(triggerInfo[1]), value2 == "true" ? true : false);
+					relapseGimmick(Std.parseFloat(triggerInfo[0]), Std.parseFloat(triggerInfo[1]), value2 == "true");
 				}
 				else
 				{
 					if (game.gf.idleSuffix != '-alt')
-						autoRelapseGimmick(Std.parseFloat(triggerInfo[0]), Std.parseFloat(triggerInfo[1]), value2 == "true" ? true : false);
+						autoRelapseGimmick(Std.parseFloat(triggerInfo[0]), Std.parseFloat(triggerInfo[1]), value2 == "true");
 				}
 			case 'Relapse Events':
 				var eventData:Float = Std.parseFloat(value1);
 				switch (eventData)
 				{
 					case 1:
-						var warningTxt = new FlxText(0, 0, 1280, "Use the SPACEBAR to dodge\nwhen you see this warning\nappear on your screen.\nGood Luck.", 0);
+						var cara:String = #if mobile "Tap the A button" #else "Use the SPACEBAR" #end;
+						var warningTxt = new FlxText(0, 0, 1280, cara + " to dodge\nwhen you see this warning\nappear on your screen.\nGood Luck.", 0);
 						warningTxt.setFormat(Paths.font("randomNameToGetPlaceHolderFont.ttf"), 32, FlxColor.WHITE, CENTER);
 						warningTxt.alpha = 0.001;
 						warningTxt.screenCenter();
 						warningTxt.x -= 200;
 						warningTxt.cameras = [camOther];
 						add(warningTxt);
-						game.uiGroup.add(relapseIconLol);
+						if (relapseIconLol != null) game.uiGroup.add(relapseIconLol);
 						for (i in [warningTxt, dodgeWarning])
 							FlxTween.tween(i, {alpha: 1}, 1.5, {onComplete: function(twn:FlxTween)
 							{
@@ -406,11 +357,11 @@ class Apartment extends BaseStage
 								});
 							}});
 					case 2:
-						if (!ClientPrefs.data.lowQuality) theFireRises.visible = true;
+						if (theFireRises != null) theFireRises.visible = true;
 						blackScreen.visible = false;
 						FlxTween.tween(game.boyfriend, {alpha:1}, 0.001,{ease: FlxEase.sineInOut});
 						FlxTween.tween(game.iconP2, {alpha: 0}, 1, {ease: FlxEase.sineOut});
-						FlxTween.tween(relapseIconLol, {alpha: 1}, 1, {ease: FlxEase.sineOut});
+						if (relapseIconLol != null) FlxTween.tween(relapseIconLol, {alpha: 1}, 1, {ease: FlxEase.sineOut});
 					case 3:
 						sinsEnd = true;
 					case 4:
@@ -428,12 +379,15 @@ class Apartment extends BaseStage
 						staticg.alpha = staticShit;
 					case 18:
 						FlxTween.tween(game, {healthThing: 0.1}, 1, {ease: FlxEase.sineInOut});
-						bg1.visible = false;
-						bg2.visible = true;
+						if (bg2 != null)
+						{
+							bg1.visible = false;
+							bg2.visible = true;
+						}
 						camGame.visible = true;
 						if (ClientPrefs.data.shaders)
 						{
-							bg2.shader = glitchBG;
+							if (bg2 != null) bg2.shader = glitchBG;
 							camGame.setFilters(
 							[
 								new ShaderFilter(staticEffect),
