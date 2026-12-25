@@ -36,7 +36,8 @@ class CharacterMenu extends MusicBeatState
         charArray = theJson.info;
         openfl.Lib.application.window.title = 'Funkin.avi - Character Menu';
 
-        hud = cam = new FlxCamera();
+        cam = new FlxCamera();
+        hud = new FlxCamera();
         hud.bgColor.alpha = 0;
         FlxG.cameras.reset(cam);
         FlxG.cameras.add(hud, false);
@@ -64,7 +65,7 @@ class CharacterMenu extends MusicBeatState
         name.camera = hud;
         name.screenCenter(X);
 
-        for (i in [bg, book1, book2, ui, spotlight, control, control2])
+        for (i in [bg, book1, book2, spotlight, ui, control, control2])
         {
             i.screenCenter();
             i.antialiasing = ClientPrefs.data.antialiasing;
@@ -84,6 +85,7 @@ class CharacterMenu extends MusicBeatState
         changeSelection();
     	#if mobile
     	addTouchPad("LEFT_RIGHT", "B");
+    	addTouchPadCamera(); // tombol sentuh selalu di lapisan paling atas
     	#end
     }
 
