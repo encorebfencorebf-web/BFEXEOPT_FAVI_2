@@ -1,11 +1,11 @@
 package modcharting;
 
 import flixel.util.FlxDestroyUtil.IFlxDestroyable;
-import flixel.util.FlxPool;
 
 class NotePositionData implements IFlxDestroyable
 {
-    static var pool:FlxPool<NotePositionData> = new FlxPool(NotePositionData);
+    // pool sederhana: ambil dengan get(), kembalikan dengan put()
+    static var bebas:Array<NotePositionData> = [];
 
     public var x:Float;
     public var y:Float;
@@ -25,11 +25,18 @@ class NotePositionData implements IFlxDestroyable
     public var incomingAngleX:Float;
     public var incomingAngleY:Float;
     public var strumTime:Float;
+
     public function new() {}
     public function destroy() {}
-    public static function get() :  NotePositionData
+
+    public static function get():NotePositionData
     {
-        return pool.get();
+        return bebas.length > 0 ? bebas.pop() : new NotePositionData();
+    }
+
+    public inline function put():Void
+    {
+        bebas.push(this);
     }
 
     public function setupStrum(x:Float, y:Float, z:Float, lane:Int, scaleX:Float, scaleY:Float, skewX:Float, skewY:Float, pf:Int)
@@ -39,10 +46,10 @@ class NotePositionData implements IFlxDestroyable
         this.z = z;
         this.angle = 0;
         this.alpha = 1;
-        this.scaleX = scaleX; 
-        this.scaleY = scaleY; 
-        this.skewX = skewX; 
-        this.skewY = skewY; 
+        this.scaleX = scaleX;
+        this.scaleY = scaleY;
+        this.skewX = skewX;
+        this.skewY = skewY;
         this.index = lane;
         this.playfieldIndex = pf;
         this.lane = lane;
@@ -61,10 +68,10 @@ class NotePositionData implements IFlxDestroyable
         this.z = z;
         this.angle = 0;
         this.alpha = alpha;
-        this.scaleX = scaleX; 
-        this.scaleY = scaleY; 
-        this.skewX = skewX; 
-        this.skewY = skewY; 
+        this.scaleX = scaleX;
+        this.scaleY = scaleY;
+        this.skewX = skewX;
+        this.skewY = skewY;
         this.index = index;
         this.playfieldIndex = pf;
         this.lane = lane;
