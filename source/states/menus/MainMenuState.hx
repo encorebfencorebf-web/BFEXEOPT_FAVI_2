@@ -430,6 +430,13 @@ class MainMenuState extends MusicBeatState
 			}
 		}
 		super.update(elapsed);
+
+		if (backButton != null && FlxG.mouse.justPressed && FlxG.mouse.overlaps(backButton, camBack))
+		{
+			FlxG.sound.play(Paths.sound('cancelMenu'));
+			backButton = null;
+			changelogMenu.close();
+		}
 	}
 
 	override function destroy() {
@@ -673,7 +680,7 @@ class MainMenuState extends MusicBeatState
 				FlxG.stage.removeEventListener(MouseEvent.MOUSE_MOVE, onMouseMove);
 			case 9:
 				selectedSomethin = true;
-				openSubState(new ChangelogMenu());
+				openChangelog();
 			case 10:
 				FlxG.sound.music.fadeOut(3);
 				FlxG.camera.fade();
@@ -694,6 +701,51 @@ class MainMenuState extends MusicBeatState
 				selectedSomethin = true;
 				FlxG.stage.removeEventListener(MouseEvent.MOUSE_MOVE, onMouseMove);
 		}
+	}
+
+	var changelogMenu:ChangelogMenu;
+	var camBack:FlxCamera;
+	var backButton:FlxSprite;
+
+	function openChangelog()
+	{
+		changelogMenu = new ChangelogMenu();
+
+		// dipanggil setelah ChangelogMenu selesai dibuat, jadi tombol berada di atasnya
+		changelogMenu.openCallback = function()
+		{
+			camBack = new FlxCamera();
+			camBack.bgColor.alpha = 0;
+			FlxG.cameras.add(camBack, false);
+
+			backButton = new FlxSprite(FlxG.width - 190, 50).makeGraphic(160, 60, FlxColor.BLACK);
+			backButton.scrollFactor.set();
+			backButton.cameras = [camBack];
+			changelogMenu.add(backButton);
+
+			var label = new FlxText(backButton.x, backButton.y + 14, backButton.width, "BACK");
+			label.setFormat(Paths.font("vcr.ttf"), 30, FlxColor.WHITE, CENTER);
+			label.scrollFactor.set();
+			label.cameras = [camBack];
+			changelogMenu.add(label);
+		};
+
+		changelogMenu.closeCallback = function()
+		{
+			if (camBack != null)
+				FlxG.cameras.remove(camBack);
+			camBack = null;
+			backButton = null;
+			changelogMenu = null;
+
+			// jeda sebentar supaya sentuhan tombol BACK tidak menekan menu di belakangnya
+			new FlxTimer().start(0.15, function(tmr:FlxTimer)
+			{
+				selectedSomethin = false;
+			});
+		};
+
+		openSubState(changelogMenu);
 	}
 
 	function onMouseMove(r)
