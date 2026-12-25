@@ -3,33 +3,17 @@ package modcharting;
 import flixel.math.FlxMath;
 import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
-import flixel.graphics.FlxGraphic;
-import flixel.util.FlxColor;
-import flixel.FlxStrip;
-import flixel.graphics.tile.FlxDrawTrianglesItem.DrawData;
 import openfl.geom.Vector3D;
-import flixel.util.FlxSpriteUtil;
-import flixel.graphics.frames.FlxFrame;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.FlxSprite;
-
 import flixel.FlxG;
 import modcharting.Modifier;
-import flixel.system.FlxAssets.FlxShader;
 
 import states.PlayState;
 import gameObjects.ui.notes.Note;
 import gameObjects.ui.notes.StrumNote;
 
 using StringTools;
-
-//a few todos im gonna leave here:
-
-//setup quaternions for everything else (incoming angles and the rotate mod)
-//do add and remove buttons on stacked events in editor
-//fix switching event type in editor so you can actually do set events
-//finish setting up tooltips in editor
-//start documenting more stuff idk
 
 class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can edit draw
 {
@@ -60,16 +44,17 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
 
     // ===== MODE RINGAN (HP) =====
     public var lite:Bool = #if mobile true #else false #end;
-    // note yang lebih jauh dari ini tidak dihitung (2600 = sekitar 1170 pixel).
+    // note yang lebih jauh dari ini tidak dihitung (1800 = sekitar 810 pixel).
     // Naikkan kalau ada note yang terlihat muncul mendadak.
-    public var cullDistance:Float = 2600;
+    public var cullDistance:Float = 1800;
 
     var isEditorPlay:Bool = false;
     var positionList:Array<NotePositionData> = [];
     var needSort:Bool = false;
+    var warnaTerbalik:Bool = false;
 
 
-    public function new(strumGroup:FlxTypedGroup<StrumNote>, notes:FlxTypedGroup<Note>,instance:MusicBeatState) 
+    public function new(strumGroup:FlxTypedGroup<StrumNote>, notes:FlxTypedGroup<Note>,instance:MusicBeatState)
     {
         super(0,0);
         this.strumGroup = strumGroup;
@@ -89,7 +74,7 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         eventManager = new ModchartEventManager(this);
         modifierTable = new ModTable(instance, this);
         addNewPlayfield(0,0,0);
-        if (!Std.isOfType(instance, states.editors.EditorPlayState))
+        if (!isEditorPlay)
             modchart = new ModchartFile(this);
     }
 
@@ -99,54 +84,55 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         playfields.push(new Playfield(x,y,z,alpha));
     }
 
-    override function update(elapsed:Float) 
+    override function update(elapsed:Float)
     {
         eventManager.update(elapsed);
         tweenManager.update(elapsed); //should be automatically paused when you pause in game
 
-        // Bless shit
+        // Bless shit: note hanya diwarnai ulang selama terbalik, plus sekali saat kembali normal
         if (isInvertColors)
         {
-            strumGroup.forEach(function(spr:StrumNote) {
-                spr.setColorTransform(-1, -1, -1, 1, 255, 255, 255, 0);
-            });
-            notes.forEach(function(note:Note) {
-                note.setColorTransform(-1, -1, -1, 1, 255, 255, 255, 0);
-                if (note.mesh != null) note.mesh.setColorTransform(-1, -1, -1, 1, 255, 255, 255, 0);
-            });
+            warnai(-1, 255);
+            warnaTerbalik = true;
         }
-        else if (PlayState.SONG.song == "Bless")
+        else if (warnaTerbalik)
         {
-            strumGroup.forEach(function(spr:StrumNote) {
-                spr.setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
-            });
-            notes.forEach(function(note:Note) {
-               note.setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
-                if (note.mesh != null) note.mesh.setColorTransform(1, 1, 1, 1, 0, 0, 0, 0);
-            });
+            warnai(1, 0);
+            warnaTerbalik = false;
         }
 
         super.update(elapsed);
+    }
+
+    function warnai(kali:Float, tambah:Float)
+    {
+        for (spr in strumGroup.members)
+            if (spr != null) spr.setColorTransform(kali, kali, kali, 1, tambah, tambah, tambah, 0);
+        for (note in notes.members)
+        {
+            if (note == null) continue;
+            note.setColorTransform(kali, kali, kali, 1, tambah, tambah, tambah, 0);
+            if (note.mesh != null) note.mesh.setColorTransform(kali, kali, kali, 1, tambah, tambah, tambah, 0);
+        }
     }
 
 
     override public function draw()
     {
         if (alpha == 0 || !visible)
-			return;
+            return;
 
-		strumGroup.cameras = this.cameras;
-		notes.cameras = this.cameras;
+        strumGroup.cameras = this.cameras;
+        notes.cameras = this.cameras;
 
-		try
-		{
-			drawStuff(getNotePositions());
-		}
-		catch (e)
-		{
-			trace(e);
-		}
-		// draw notes to screen
+        try
+        {
+            drawStuff(getNotePositions());
+        }
+        catch (e)
+        {
+            trace(e);
+        }
     }
 
 
@@ -154,8 +140,6 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
     {
         strum.x = strumData.x;
         strum.y = strumData.y;
-        //Add Z to your strumNoteType if you want it youself!
-        //strum.z = strumData.z;
         strum.angle = strumData.angle;
         strum.alpha = strumData.alpha;
         strum.scale.x = strumData.scaleX;
@@ -210,8 +194,6 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         return strumData;
     }
 
-   
-
     private function addDataToNote(noteData:NotePositionData, daNote:Note)
     {
         daNote.x = noteData.x;
@@ -224,18 +206,16 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         daNote.skew.x = noteData.skewX;
         daNote.skew.y = noteData.skewY;
     }
+
     private function createDataFromNote(noteIndex:Int, playfieldIndex:Int, curPos:Float, noteDist:Float, incomingAngle:Array<Float>)
     {
-        var noteX = notes.members[noteIndex].x;
-        var noteY = notes.members[noteIndex].y;
-        var noteZ = notes.members[noteIndex].z;
+        var daNote = notes.members[noteIndex];
+        var noteX = daNote.x;
+        var noteY = daNote.y;
+        var noteZ = daNote.z;
         var lane = getLane(noteIndex);
         var noteScaleX = NoteMovement.defaultScale[lane];
         var noteScaleY = NoteMovement.defaultScale[lane];
-        var noteSkewX = notes.members[noteIndex].skew.x;
-        var noteSkewY = notes.members[noteIndex].skew.y;
-
-        var noteAlpha:Float = notes.members[noteIndex].multAlpha;
 
         if (ModchartUtil.getIsPixelStage(instance))
         {
@@ -254,268 +234,201 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         }
 
         var noteData:NotePositionData = NotePositionData.get();
-        noteData.setupNote(noteX, noteY, noteZ, lane, noteScaleX, noteScaleY, noteSkewX, noteSkewY, playfieldIndex, noteAlpha, 
-            curPos, noteDist, incomingAngle[0], incomingAngle[1], notes.members[noteIndex].strumTime, noteIndex);
+        noteData.setupNote(noteX, noteY, noteZ, lane, noteScaleX, noteScaleY, daNote.skew.x, daNote.skew.y, playfieldIndex, daNote.multAlpha,
+            curPos, noteDist, incomingAngle[0], incomingAngle[1], daNote.strumTime, noteIndex);
         playfields[playfieldIndex].applyOffsets(noteData);
         return noteData;
     }
 
     private function getNoteCurPos(noteIndex:Int, strumTimeOffset:Float = 0, ?pf:Int = 0)
     {
-        if (notes.members[noteIndex].isSustainNote && ModchartUtil.getDownscroll(instance))
-            strumTimeOffset -= Std.int(Conductor.stepCrochet/getCorrectScrollSpeed()); //psych does this to fix its sustains but that breaks the visuals so basically reverse it back to normal
-        if (notes.members[noteIndex].isSustainNote)
-        {
-            // moved those inside holdsMath cuz they are only needed for sustains ig?
-            var lane = getLane(noteIndex);
+        var daNote = notes.members[noteIndex];
+        var scroll = getCorrectScrollSpeed();
 
-            var noteDist = getNoteDist(noteIndex);
-            noteDist = modifierTable.applyNoteDistMods(noteDist, lane, pf);
-    
-            strumTimeOffset += Std.int(Conductor.stepCrochet / getCorrectScrollSpeed());
-            switch (ModchartUtil.getDownscroll(instance))
+        if (daNote.isSustainNote)
+        {
+            var downscroll = ModchartUtil.getDownscroll(instance);
+            var perStep:Int = Std.int(Conductor.stepCrochet / scroll);
+            var noteDist = modifierTable.applyNoteDistMods(getNoteDist(noteIndex), getLane(noteIndex), pf);
+
+            if (downscroll)
+                strumTimeOffset -= perStep; //psych does this to fix its sustains but that breaks the visuals so basically reverse it back to normal
+
+            strumTimeOffset += perStep;
+            if (downscroll)
             {
-                case true:
-                    if (noteDist > 0)
-                    {
-                        strumTimeOffset -= Std.int(Conductor.stepCrochet); //down
-                    }
-                    else
-                    {
-                        strumTimeOffset += Std.int(Conductor.stepCrochet / getCorrectScrollSpeed());
-                        strumTimeOffset -= Std.int(Conductor.stepCrochet / getCorrectScrollSpeed());
-                    }
-                case false:
-                    if (noteDist > 0)
-                    {
-                        strumTimeOffset -= Std.int(Conductor.stepCrochet / getCorrectScrollSpeed()); //down
-                        strumTimeOffset -= Std.int(Conductor.stepCrochet); //down
-                    }
-                    else
-                    {			
-                        strumTimeOffset -= Std.int(Conductor.stepCrochet / getCorrectScrollSpeed());
-                    }
+                if (noteDist > 0)
+                    strumTimeOffset -= Std.int(Conductor.stepCrochet);
             }
-            // FINALLY OMG I HATE THIS FUCKING MATH LMAO
+            else
+            {
+                strumTimeOffset -= perStep;
+                if (noteDist > 0)
+                    strumTimeOffset -= Std.int(Conductor.stepCrochet);
+            }
         }
 
-        var distance = (Conductor.songPosition - notes.members[noteIndex].strumTime) + strumTimeOffset;
-        return distance*getCorrectScrollSpeed();
+        return ((Conductor.songPosition - daNote.strumTime) + strumTimeOffset) * scroll;
     }
-    
+
     private function getLane(noteIndex:Int)
     {
         return (notes.members[noteIndex].mustPress ? notes.members[noteIndex].noteData+NoteMovement.keyCount : notes.members[noteIndex].noteData);
     }
+
     private function getNoteDist(noteIndex:Int)
     {
-        var noteDist = -0.45;
-        if (ModchartUtil.getDownscroll(instance))
-            noteDist *= -1;
-        return noteDist;
+        return ModchartUtil.getDownscroll(instance) ? 0.45 : -0.45;
     }
 
 
     private function getNotePositions()
     {
         var notePositions = positionList;
+        // kembalikan data frame sebelumnya ke pool
+        for (data in notePositions)
+            data.put();
         notePositions.resize(0);
         needSort = false;
         var songSpeed = getCorrectScrollSpeed();
         var canCull:Bool = lite && !inEditor;
-		for (pf in 0...playfields.length)
-		{
-			for (i in 0...strumGroup.members.length)
-			{
-				var strumData = getDataForStrum(i, pf);
-				if (strumData.z != 0) needSort = true;
-				notePositions.push(strumData);
-			}
-			for (i in 0...notes.members.length)
-			{
-				var lane = getLane(i);
-				var sustainTimeThingy:Float = 0;
 
-				var noteDist = getNoteDist(i);
-				var curPos = getNoteCurPos(i, sustainTimeThingy, pf);
+        for (pf in 0...playfields.length)
+        {
+            for (i in 0...strumGroup.members.length)
+            {
+                var strumData = getDataForStrum(i, pf);
+                if (strumData.z != 0) needSort = true;
+                notePositions.push(strumData);
+            }
+            for (i in 0...notes.members.length)
+            {
+                var daNote = notes.members[i];
+                if (daNote == null || !daNote.exists) continue;
 
-				// if (notes.members[i].isSustainNote) //so probably this code is needed for sustain movements on incoming angle, fuck
-				// {
-				// 	notePositions.push(createDataFromNote(i, pf, curPos, noteDist, [0,0,0]));
-				// 	continue;
-				// }
+                var lane = getLane(i);
+                var curPos = getNoteCurPos(i, 0, pf);
+                curPos = modifierTable.applyCurPosMods(lane, curPos, pf);
 
-				noteDist = modifierTable.applyNoteDistMods(noteDist, lane, pf);
+                if (canCull && curPos < -cullDistance)
+                    continue;
 
+                var noteDist = modifierTable.applyNoteDistMods(getNoteDist(i), lane, pf);
 
-				// just causes too many issues lol, might fix it at some point
-				// if (notes.members[i].animation.curAnim.name.endsWith('end') && ClientPrefs.downScroll) //checking rn LMAO
-				// {
-				//     if (noteDist > 0)
-				//         sustainTimeThingy = (ModchartUtil.getFakeCrochet()/4)/2; //fix stretched sustain ends (downscroll)
-				//     //else
-				//         //sustainTimeThingy = (-NoteMovement.getFakeCrochet()/4)/songSpeed;
-				// }
+                if (daNote.isSustainNote && curPos >= 0 && (daNote.wasGoodHit || daNote.prevNote.wasGoodHit))
+                    curPos = 0; // sustain clip
 
-				curPos = modifierTable.applyCurPosMods(lane, curPos, pf);
+                var incomingAngle:Array<Float> = modifierTable.applyIncomingAngleMods(lane, curPos, pf);
+                if (noteDist < 0)
+                    incomingAngle[0] += 180; // make it match for both scrolls
 
-				if (canCull && curPos < -cullDistance)
-					continue;
+                // get the general note path
+                NoteMovement.setNotePath(daNote, lane, songSpeed, curPos, noteDist, incomingAngle[0], incomingAngle[1]);
 
-				if ((notes.members[i].wasGoodHit || (notes.members[i].prevNote.wasGoodHit))
-					&& curPos >= 0
-					&& notes.members[i].isSustainNote)
-					curPos = 0; // sustain clip
+                var noteData = createDataFromNote(i, pf, curPos, noteDist, incomingAngle);
+                modifierTable.applyNoteMods(noteData, lane, curPos, pf);
 
-				var incomingAngle:Array<Float> = modifierTable.applyIncomingAngleMods(lane, curPos, pf);
-				if (noteDist < 0)
-					incomingAngle[0] += 180; // make it match for both scrolls
+                if (noteData.z != 0) needSort = true;
+                notePositions.push(noteData);
+            }
+        }
+        // sort by z before drawing (dilewati kalau semua z = 0)
+        if (needSort)
+            notePositions.sort(sortByZ);
+        return notePositions;
+    }
 
-				// get the general note path
-				NoteMovement.setNotePath(notes.members[i], lane, songSpeed, curPos, noteDist, incomingAngle[0], incomingAngle[1]);
-
-				// save the position data
-				var noteData = createDataFromNote(i, pf, curPos, noteDist, incomingAngle);
-
-				// add offsets to data with modifiers
-				modifierTable.applyNoteMods(noteData, lane, curPos, pf);
-
-				if (noteData.z != 0) needSort = true;
-
-				// add position data to list
-				notePositions.push(noteData);
-			}
-		}
-		// sort by z before drawing (dilewati kalau semua z = 0)
-		if (needSort)
-		{
-			notePositions.sort(function(a, b)
-			{
-				if (a.z < b.z)
-					return -1;
-				else if (a.z > b.z)
-					return 1;
-				else
-					return 0;
-			});
-		}
-		return notePositions;
+    static function sortByZ(a:NotePositionData, b:NotePositionData):Int
+    {
+        return a.z < b.z ? -1 : (a.z > b.z ? 1 : 0);
     }
 
     private function drawStrum(noteData:NotePositionData)
     {
         if (noteData.alpha <= 0)
-			return;
-		var changeX:Bool = noteData.z != 0;
-		var strumNote = strumGroup.members[noteData.index];
+            return;
+        var strumNote = strumGroup.members[noteData.index];
 
-		if (changeX)
-		{
-			var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (strumNote.width / 2), noteData.y + (strumNote.height / 2),
-				noteData.z * 0.001),
-				ModchartUtil.defaultFOV * (Math.PI / 180),
-				-(strumNote.width / 2),
-				-(strumNote.height / 2));
+        if (noteData.z != 0)
+        {
+            var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (strumNote.width / 2), noteData.y + (strumNote.height / 2),
+                noteData.z * 0.001),
+                ModchartUtil.defaultFOV * (Math.PI / 180),
+                -(strumNote.width / 2),
+                -(strumNote.height / 2));
 
-			noteData.x = thisNotePos.x;
-			noteData.y = thisNotePos.y;
-			noteData.scaleX *= (1 / -thisNotePos.z);
-			noteData.scaleY *= (1 / -thisNotePos.z);
-		}
+            noteData.x = thisNotePos.x;
+            noteData.y = thisNotePos.y;
+            noteData.scaleX *= (1 / -thisNotePos.z);
+            noteData.scaleY *= (1 / -thisNotePos.z);
+        }
 
-		strumNote.skew.x = noteData.skewX;
-		strumNote.skew.y = noteData.skewY;
-
-		addDataToStrum(noteData, strumGroup.members[noteData.index]); // set position and stuff before drawing
-		// strumGroup.members[noteData.index].cameras = this.cameras;
-		// draw it
-		strumGroup.members[noteData.index].cameras = this.cameras;
-		strumGroup.members[noteData.index].draw();
-	}
+        addDataToStrum(noteData, strumNote);
+        strumNote.cameras = this.cameras;
+        strumNote.draw();
+    }
 
     private function drawNote(noteData:NotePositionData)
-    {if (noteData.alpha <= 0)
-			return;
-		var changeX:Bool = noteData.z != 0;
-		var daNote = notes.members[noteData.index];
+    {
+        if (noteData.alpha <= 0)
+            return;
+        var daNote = notes.members[noteData.index];
 
-		if (changeX)
-		{
-			var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (daNote.width / 2) + ModchartUtil.getNoteOffsetX(daNote, instance),
-				noteData.y + (daNote.height / 2), noteData.z * 0.001),
-				ModchartUtil.defaultFOV * (Math.PI / 180),
-				-(daNote.width / 2),
-				-(daNote.height / 2));
+        if (noteData.z != 0)
+        {
+            var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x + (daNote.width / 2) + ModchartUtil.getNoteOffsetX(daNote, instance),
+                noteData.y + (daNote.height / 2), noteData.z * 0.001),
+                ModchartUtil.defaultFOV * (Math.PI / 180),
+                -(daNote.width / 2),
+                -(daNote.height / 2));
 
-			noteData.x = thisNotePos.x;
-			noteData.y = thisNotePos.y;
-			noteData.scaleX *= (1 / -thisNotePos.z);
-			noteData.scaleY *= (1 / -thisNotePos.z);
-		}
+            noteData.x = thisNotePos.x;
+            noteData.y = thisNotePos.y;
+            noteData.scaleX *= (1 / -thisNotePos.z);
+            noteData.scaleY *= (1 / -thisNotePos.z);
+        }
 
-		daNote.skew.x = noteData.skewX;
-		daNote.skew.y = noteData.skewY;
-
-		// noteData.skewX = skewX + noteData.skewX;
-		// noteData.skewY = skewY + noteData.skewY;
-		// set note position using the position data
-		addDataToNote(noteData, notes.members[noteData.index]);
-		// make sure it draws on the correct camera
-		// notes.members[noteData.index].cameras = this.cameras;
-		// draw it
-		notes.members[noteData.index].cameras = this.cameras;
-		notes.members[noteData.index].draw();
+        addDataToNote(noteData, daNote);
+        daNote.cameras = this.cameras;
+        daNote.draw();
     }
 
     private function drawSustainNote(noteData:NotePositionData)
     {
         if (noteData.alpha <= 0)
-			return;
+            return;
 
-		var daNote = notes.members[noteData.index];
-		if (daNote.mesh == null)
-			daNote.mesh = new SustainStrip(daNote);
+        var daNote = notes.members[noteData.index];
+        if (daNote.mesh == null)
+            daNote.mesh = new SustainStrip(daNote);
 
-		// daNote.scrollFactor.x = daNote.scrollFactor.x;
-		// daNote.scrollFactor.y = daNote.scrollFactor.y;
-		daNote.alpha = noteData.alpha;
-		daNote.mesh.alpha = daNote.alpha;
+        daNote.alpha = noteData.alpha;
+        daNote.mesh.alpha = daNote.alpha;
 
-		var songSpeed = getCorrectScrollSpeed();
-		var lane = noteData.lane;
+        var downscroll = ModchartUtil.getDownscroll(instance);
+        // makes the sustain match the center of the parent note when at weird angles
+        var halfArrow = NoteMovement.arrowSizes[noteData.lane] / 2;
 
-		// makes the sustain match the center of the parent note when at weird angles
-		var yOffsetThingy = (NoteMovement.arrowSizes[lane] / 2);
+        var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x+(daNote.width/2)+ModchartUtil.getNoteOffsetX(daNote, instance), noteData.y+halfArrow, noteData.z*0.001),
+            ModchartUtil.defaultFOV*(Math.PI/180), -(daNote.width/2), 0);
 
-        var thisNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x+(daNote.width/2)+ModchartUtil.getNoteOffsetX(daNote, instance), noteData.y+(NoteMovement.arrowSizes[noteData.lane]/2), noteData.z*0.001), 
-        ModchartUtil.defaultFOV*(Math.PI/180), -(daNote.width/2), yOffsetThingy-(NoteMovement.arrowSizes[noteData.lane]/2));
+        var timeToNextSustain = ModchartUtil.getFakeCrochet() / 4;
+        if (noteData.noteDist < 0)
+            timeToNextSustain *= -1; // weird shit that fixes upscroll lol
 
-		var timeToNextSustain = ModchartUtil.getFakeCrochet() / 4;
-		if (noteData.noteDist < 0)
-			timeToNextSustain *= -1; // weird shit that fixes upscroll lol
-
-        var nextHalfNotePos = ModchartUtil.getDownscroll(instance) ? getSustainPoint(noteData, timeToNextSustain*0.458) : getSustainPoint(noteData, timeToNextSustain*0.548);
-        var nextNotePos = ModchartUtil.getDownscroll(instance) ? getSustainPoint(noteData, timeToNextSustain+2.2) : getSustainPoint(noteData, timeToNextSustain-2.2);
-
-        var flipGraphic = false;
+        // mode ringan: titik tengah tidak dihitung lewat modifier
+        var half:NotePositionData = lite ? null : getSustainPoint(noteData, timeToNextSustain * (downscroll ? 0.458 : 0.548));
+        var next:NotePositionData = getSustainPoint(noteData, timeToNextSustain + (downscroll ? 2.2 : -2.2));
 
         // mod/bound to 360, add 360 for negative angles, mod again just in case
         var fixedAngY = ((noteData.incomingAngleY%360)+360)%360;
-
         var reverseClip = (fixedAngY > 90 && fixedAngY < 270);
+        var flipGraphic = (noteData.noteDist > 0) ? !downscroll : downscroll;
 
-        if (noteData.noteDist > 0) //downscroll
-        {
-            if (!ModchartUtil.getDownscroll(instance)) //fix reverse
-                flipGraphic = true;
-        }
-        else
-        {
-            if (ModchartUtil.getDownscroll(instance))
-                flipGraphic = true;
-        }
-        //render that shit
-        daNote.mesh.constructVertices(noteData, thisNotePos, nextHalfNotePos, nextNotePos, flipGraphic, reverseClip);
+        daNote.mesh.constructVertices(noteData, thisNotePos, half, next, flipGraphic, reverseClip);
+
+        if (half != null) half.put();
+        next.put();
 
         daNote.mesh.cameras = this.cameras;
         daNote.mesh.draw();
@@ -526,74 +439,67 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         for (noteData in notePositions)
         {
             if (noteData.isStrum) // draw strum
-				drawStrum(noteData);
-			else if (!notes.members[noteData.index].isSustainNote) // draw note
-				drawNote(noteData);
-			else // draw Sustain
-				drawSustainNote(noteData);
-
+                drawStrum(noteData);
+            else if (!notes.members[noteData.index].isSustainNote) // draw note
+                drawNote(noteData);
+            else // draw Sustain
+                drawSustainNote(noteData);
         }
     }
 
     function getSustainPoint(noteData:NotePositionData, timeOffset:Float):NotePositionData
     {
         var daNote:Note = notes.members[noteData.index];
-        var songSpeed:Float = getCorrectScrollSpeed();
         var lane:Int = noteData.lane;
         var pf:Int = noteData.playfieldIndex;
 
-        var noteDist:Float = getNoteDist(noteData.index);
         var curPos:Float = getNoteCurPos(noteData.index, timeOffset);
-    
         curPos = modifierTable.applyCurPosMods(lane, curPos, pf);
 
-        if ((daNote.wasGoodHit || (daNote.prevNote.wasGoodHit)) && curPos >= 0)
+        if (curPos >= 0 && (daNote.wasGoodHit || daNote.prevNote.wasGoodHit))
             curPos = 0;
-        noteDist = modifierTable.applyNoteDistMods(noteDist, lane, pf);
+        var noteDist:Float = modifierTable.applyNoteDistMods(getNoteDist(noteData.index), lane, pf);
         var incomingAngle:Array<Float> = modifierTable.applyIncomingAngleMods(lane, curPos, pf);
         if (noteDist < 0)
             incomingAngle[0] += 180; //make it match for both scrolls
         //get the general note path for the next note
-        NoteMovement.setNotePath(daNote, lane, songSpeed, curPos, noteDist, incomingAngle[0], incomingAngle[1]);
-        //save the position data 
-        var noteData = createDataFromNote(noteData.index, pf, curPos, noteDist, incomingAngle);
+        NoteMovement.setNotePath(daNote, lane, getCorrectScrollSpeed(), curPos, noteDist, incomingAngle[0], incomingAngle[1]);
+        //save the position data
+        var point = createDataFromNote(noteData.index, pf, curPos, noteDist, incomingAngle);
         //add offsets to data with modifiers
-        modifierTable.applyNoteMods(noteData, lane, curPos, pf);
-        var yOffsetThingy = (NoteMovement.arrowSizes[lane]/2);
-        var finalNotePos = ModchartUtil.calculatePerspective(new Vector3D(noteData.x+(daNote.width/2)+ModchartUtil.getNoteOffsetX(daNote, instance), noteData.y+(NoteMovement.arrowSizes[noteData.lane]/2), noteData.z*0.001), 
-        ModchartUtil.defaultFOV*(Math.PI/180), -(daNote.width/2), yOffsetThingy-(NoteMovement.arrowSizes[noteData.lane]/2));
+        modifierTable.applyNoteMods(point, lane, curPos, pf);
+        var finalNotePos = ModchartUtil.calculatePerspective(new Vector3D(point.x+(daNote.width/2)+ModchartUtil.getNoteOffsetX(daNote, instance), point.y+(NoteMovement.arrowSizes[lane]/2), point.z*0.001),
+            ModchartUtil.defaultFOV*(Math.PI/180), -(daNote.width/2), 0);
 
-        noteData.x = finalNotePos.x;
-        noteData.y = finalNotePos.y;
-        noteData.z = finalNotePos.z;
+        point.x = finalNotePos.x;
+        point.y = finalNotePos.y;
+        point.z = finalNotePos.z;
 
-        return noteData;
+        return point;
     }
 
     public function getCorrectScrollSpeed()
     {
         if (inEditor)
             return PlayState.SONG.speed; //just use this while in editor so the instance shit works
-        else
-            return ModchartUtil.getScrollSpeed(playStateInstance);
-        return 1.0; 
+        return ModchartUtil.getScrollSpeed(playStateInstance);
     }
 
     override public function destroy()
     {
-        if (!Std.isOfType(instance, states.editors.EditorPlayState))
+        for (data in positionList)
+            data.put();
+        positionList.resize(0);
+
+        if (!isEditorPlay && modchart != null)
         {
-            if (modchart != null)
+            #if hscript
+            for (customMod in modchart.customModifiers)
             {
-                #if hscript
-                for (customMod in modchart.customModifiers)
-                {
-                    customMod.destroy(); //make sure the interps are dead
-                }
-                #end
+                customMod.destroy(); //make sure the interps are dead
             }
+            #end
         }
         super.destroy();
     }
-
 }
