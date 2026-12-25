@@ -82,10 +82,9 @@ class AbandonedStreet extends BaseStage
 	var hudFX:LiteFX;
 	var hudOn:Bool = false;
 
-	// semua objek event dibuat di awal, lalu dipakai ulang
+	// objek event disiapkan di awal, lalu dipakai ulang
 	var warmSprites:Array<FlxSprite> = [];
 	var warmFrames:Int = 0;
-	var memoryKeys:Array<String> = [];
 	var memories:Map<String, FlxSprite> = new Map();
 	var minnieSprite:FlxSprite;
 	var notePool:Array<FlxSprite> = [];
@@ -450,19 +449,11 @@ class AbandonedStreet extends BaseStage
 	{
 		if (!isDelu()) return;
 
-		for (key in memoryKeys)
-		{
-			var m:FlxSprite = new FlxSprite().loadGraphic(img(key));
-			m.scale.set(0.45, 0.45);
-			m.updateHitbox();
-			m.cameras = [camHUD];
-			memories.set(key, m);
-		}
-
-		minnieSprite = new FlxSprite(200, 200).loadGraphic(img('AHHH_FUCK_YOU_MINNIE'));
+		minnieSprite = new FlxSprite().loadGraphic(img('AHHH_FUCK_YOU_MINNIE'));
 		minnieSprite.scale.set(0.45, 0.45);
 		minnieSprite.updateHitbox();
-		minnieSprite.y -= 140;
+		minnieSprite.cameras = [camOther]; // lapisan atas, tidak tertutup video
+		minnieSprite.screenCenter();
 	}
 
 	// ===== PEMANASAN TEKSTUR =====
@@ -470,8 +461,6 @@ class AbandonedStreet extends BaseStage
 	{
 		var list:Array<FlxSprite> = [fireThing, fireForeground, rain, heavyRain, lightning, tree, mickeySpirit, memoryMickey, stageFront, minnieSprite,
 			demonBFIcon, demonBFScary, fakeBFLosingFrame, isolatedHappy, lunacyIcon, delusionalIcon];
-		for (m in memories)
-			list.push(m);
 		if (smokeShit != null)
 			for (s in smokeShit.members)
 				list.push(s);
@@ -501,11 +490,18 @@ class AbandonedStreet extends BaseStage
 		warmSprites.push(s);
 	}
 
-	// dipanggil untuk setiap kombinasi event + value yang berbeda
+	// daftar event baru dibaca setelah createPost, jadi gambar mem dibuat di sini
 	override function eventPushedUnique(event:EventNote)
 	{
-		if (event.event == 'Delusional Events' && Std.parseFloat(event.value1) == 61 && !memoryKeys.contains(event.value2))
-			memoryKeys.push(event.value2);
+		if (event.event == 'Delusional Events' && Std.parseFloat(event.value1) == 61 && !memories.exists(event.value2))
+		{
+			var m:FlxSprite = new FlxSprite().loadGraphic(img(event.value2));
+			m.scale.set(0.45, 0.45);
+			m.updateHitbox();
+			m.cameras = [camHUD];
+			memories.set(event.value2, m);
+			warmUp(m.graphic);
+		}
 	}
 
 	// video tidak disimpan di Paths, supaya restart tidak memakai video yang sudah dihancurkan
@@ -974,7 +970,11 @@ class AbandonedStreet extends BaseStage
 				if (fuckingManage == 8) FlxTween.tween(satzText, {alpha: 1}, 2, {ease: FlxEase.quadInOut});
 			case 61:
 				var memory:FlxSprite = memories.get(value2);
-				if (memory == null) return;
+				if (memory == null)
+				{
+					trace('gambar mem tidak ada: ' + value2);
+					return;
+				}
 				g_++;
 				FlxTween.cancelTweensOf(memory);
 				memory.setPosition(g_ % 2 == 0 ? 840 : -180, 60);
@@ -984,6 +984,7 @@ class AbandonedStreet extends BaseStage
 			case 62:
 				game.camVideo.visible = !game.camVideo.visible;
 			case 63:
+				trace('event 63 jalan');
 				if (minnieSprite == null) return;
 				FlxTween.cancelTweensOf(minnieSprite);
 				minnieSprite.alpha = 0;
