@@ -1127,7 +1127,7 @@ class PlayState extends MusicBeatState
 			iconP2.visible = false;
 		}
 
-		if (showScreenFX)
+		if (!ClientPrefs.data.lowQuality)
 		{
 			globalGradient = new FlxSprite().loadGraphic(Paths.image('favi/filters/gradient'));
 			globalGradient.screenCenter();
@@ -1141,7 +1141,7 @@ class PlayState extends MusicBeatState
 		noteGroup.cameras = [camHUD];
 		comboGroup.cameras = [camHUD];
 
-		if (showScreenFX)
+		if (!ClientPrefs.data.lowQuality)
 		{
 			switch (curStage)
 			{
@@ -1153,8 +1153,6 @@ class PlayState extends MusicBeatState
 					scratch.frames = Paths.getSparrowAtlas('favi/filters/scratchShit');
 					scratch.animation.addByPrefix('e', 'scratch thing', 24, true);
 					scratch.animation.play('e');
-					scratch.setGraphicSize(FlxG.width, FlxG.height); // penuhi layar lagi
-					scratch.updateHitbox();
 					scratch.cameras = [camHUD];
 					add(scratch);
 				
@@ -1163,8 +1161,6 @@ class PlayState extends MusicBeatState
 					scratch.frames = Paths.getSparrowAtlas('favi/filters/scratchShit');
 					scratch.animation.addByPrefix('e', 'scratch thing', 24, true);
 					scratch.animation.play('e');
-					scratch.setGraphicSize(FlxG.width, FlxG.height); // penuhi layar lagi
-					scratch.updateHitbox();
 					scratch.cameras = [camOther];
 					add(scratch);
 			}
@@ -3053,10 +3049,6 @@ class PlayState extends MusicBeatState
 		setOnScripts('cameraX', camFollowPos.x);
 		setOnScripts('cameraY', camFollowPos.y);
 		setOnScripts('botPlay', cpuControlled);
-		// [ringan] lapisan yang transparan tidak perlu digambar
-		for (layer in [stageBGDark, stageBGColor, stageBGFlash, blendFlash, flashSprite])
-			layer.visible = layer.alpha > 0.01;
-
 		callOnScripts('onUpdatePost', [elapsed]);
 	}
 
@@ -4859,7 +4851,7 @@ class PlayState extends MusicBeatState
 
 				if (storyPlaylist.length <= 0)
 				{
-					if (ClientPrefs.data.mechanics && SONG.song == "Delusional")
+					if (SONG.song == "Delusional")
 					{
 						//hasEndingScene = true;
 						GameData.episode1FPLock = "unlocked";
@@ -4993,11 +4985,6 @@ class PlayState extends MusicBeatState
 	public var showComboNum:Bool = true;
 	public var showRating:Bool = true;
 
-	// [ringan] ubah ke true kalau mau menyalakan lagi
-	var showPopUp:Bool = false; // popup rating dan combo
-	var showSplash:Bool = false; // cipratan not
-	var showScreenFX:Bool = true; // gradient dan goresan film
-
 	// Stores Ratings and Combo Sprites in a group
 	public var comboGroup:FlxSpriteGroup;
 	// Stores HUD Objects in a Group
@@ -5051,7 +5038,7 @@ class PlayState extends MusicBeatState
 		note.rating = daRating.name;
 		score = daRating.score;
 
-		if(daRating.noteSplash && !note.noteSplashData.disabled && curStage != "menuSongs" && showSplash)
+		if(daRating.noteSplash && !note.noteSplashData.disabled && curStage != "menuSongs")
 		{
 			spawnNoteSplashOnNote(note);
 		}
@@ -5064,14 +5051,6 @@ class PlayState extends MusicBeatState
 				totalPlayed++;
 				RecalculateRating(false);
 			}
-		}
-
-		// [ringan] tanpa popup rating dan angka combo
-		if (!showPopUp)
-		{
-			rating.destroy();
-			coolText.destroy();
-			return;
 		}
 
 		var pixelShitPart1:String = "";
