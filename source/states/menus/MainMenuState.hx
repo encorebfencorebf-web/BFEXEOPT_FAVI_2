@@ -491,12 +491,12 @@ class MainMenuState extends MusicBeatState
 			coolMenuEvents(8);
 		else if (daChoice == "book")
 		{
-			if (GameData.malfunctionLock == "unlocked" || GameData.malfunctionLock == "beaten")
+			if (GameData.deluluSong) // terbuka setelah menamatkan Delusional
 				coolMenuEvents(3);
 			else
 			{
 				FlxG.sound.play(Paths.sound('cancelMenu'));
-				messenger.sendMessage('You haven\'t unlocked this yet!', 'Complete EVERYTHING to open this book.');
+				messenger.sendMessage('You haven\'t unlocked this yet!', 'Beat Delusional to open this book.');
 			}	
 		}
 		else if (daChoice == "discordIcon")
