@@ -279,6 +279,13 @@ class MainMenuState extends MusicBeatState
 		if (FlxG.stage.window.title.contains('*cantaloupe jumpscare*'))
 			coolMenuEvents(4);
 
+		var portCredit = new FlxText(0, 8, FlxG.width, "Port Optimized By BFEXEOPT");
+		portCredit.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		portCredit.borderSize = 2;
+		portCredit.scrollFactor.set();
+		portCredit.cameras = [camHUD];
+		add(portCredit);
+
 		FlxG.stage.addEventListener(MouseEvent.MOUSE_MOVE, onMouseMove);
 
 		changeSelection(0);
