@@ -134,7 +134,7 @@ class Main extends Sprite
 			fpsVar.visible = ClientPrefs.data.showFPS;
 		}
 
-		// teks kredit port, tampil di kiri bawah semua layar
+		// teks kredit port, tampil di atas, di kanan FPS
 		var portText = new openfl.text.TextField();
 		portText.defaultTextFormat = new openfl.text.TextFormat("_sans", 16, 0xFFFFFF);
 		portText.autoSize = openfl.text.TextFieldAutoSize.LEFT;
@@ -143,15 +143,16 @@ class Main extends Sprite
 		portText.text = "Port Optimized| BF.EXE_OPT";
 		addChild(portText);
 
-		var placePortText = function()
+		// diperbarui tiap frame karena lebar teks FPS bisa berubah
+		var placePortText = function(_:Event)
 		{
 			var s:Float = Math.min(Lib.current.stage.stageWidth / 1280, Lib.current.stage.stageHeight / 720);
 			portText.scaleX = portText.scaleY = s;
-			portText.x = 10 * s;
-			portText.y = Lib.current.stage.stageHeight - portText.height - 5 * s;
+			portText.x = (fpsVar != null && fpsVar.visible) ? fpsVar.x + fpsVar.width + 12 * s : 10 * s;
+			portText.y = (fpsVar != null) ? fpsVar.y : 3 * s;
 		};
-		placePortText();
-		FlxG.signals.gameResized.add(function(w, h) placePortText());
+		placePortText(null);
+		Lib.current.stage.addEventListener(Event.ENTER_FRAME, placePortText);
 
 		#if linux
 		var icon = Image.fromFile("icon.png");
