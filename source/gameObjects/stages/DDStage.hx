@@ -8,7 +8,7 @@ class DDStage extends BaseStage
 	var gradient:FlxSprite;
 	var bg:FlxSprite;
 	var whiteBG:FlxSprite;
-	var lightingSound:FlxSound;
+	var thunders:Array<FlxSound> = [];
 	var gradientTween:FlxTween;
 	var gradientTarget:Float = 0;
 	var lightTween:FlxTween;
@@ -69,12 +69,16 @@ class DDStage extends BaseStage
 
 		setStartCallback(devilIntro);
 
-		lightingSound = new FlxSound();
-		FlxG.sound.list.add(lightingSound);
-
+		// suara petir disiapkan di awal supaya tidak dimuat di tengah lagu
+		thunders = [];
 		if (!ClientPrefs.data.lowQuality)
 			for (i in 1...4)
-				Paths.sound('lightning/Lightning' + i);
+			{
+				var snd:FlxSound = new FlxSound().loadEmbedded(Paths.sound('lightning/Lightning' + i));
+				snd.volume = 0.25;
+				FlxG.sound.list.add(snd);
+				thunders.push(snd);
+			}
 	}
 
 	override function createPost()
@@ -258,11 +262,9 @@ class DDStage extends BaseStage
 		else if (curBeat >= 96 && curBeat <= 111) pulseIcons(0.5);
 		else if (curBeat >= 112 && curBeat <= 130) pulseIcons(0.75);
 
-		if (!ClientPrefs.data.lowQuality && curBeat >= 32 && curBeat <= 128 && FlxG.random.bool(5))
+		if (thunders.length > 0 && curBeat >= 32 && curBeat <= 128 && FlxG.random.bool(5))
 		{
-			lightingSound.loadEmbedded(Paths.soundRandom('lightning/Lightning', 1, 3));
-			lightingSound.volume = 0.25;
-			lightingSound.play();
+			thunders[FlxG.random.int(0, thunders.length - 1)].play(true);
 			if (lightTween != null) lightTween.cancel();
 			whiteBG.alpha = 0.75;
 			lightTween = FlxTween.tween(whiteBG, {alpha: 0}, FlxG.random.float(1, 3), {ease: FlxEase.circOut});
