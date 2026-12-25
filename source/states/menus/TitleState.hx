@@ -224,9 +224,6 @@ class TitleState extends MusicBeatState
 		FlxG.mouse.visible = true;
 
 		closedState = false;
-		#if mobile
-		addTouchPad("LEFT_FULL", "NONE");
-		#end
 	}
 
 	var logoBl:FlxSprite;
@@ -353,6 +350,14 @@ class TitleState extends MusicBeatState
 			skipIntro();
 		else
 			initialized = true;
+
+		var portCredit:FlxText = new FlxText(0, 14, FlxG.width, "Port Optimized By BFEXEOPT");
+		portCredit.setFormat(Paths.font("vcr.ttf"), 22, FlxColor.WHITE, CENTER, FlxTextBorderStyle.OUTLINE, FlxColor.BLACK);
+		portCredit.borderSize = 2;
+		portCredit.scrollFactor.set();
+		portCredit.angle = -3;
+		FlxTween.tween(portCredit, {angle: 3}, 2, {ease: FlxEase.sineInOut, type: PINGPONG}); // ayunan pelan
+		add(portCredit);
 
 		windowFixesAndEvents(); // changes window names, shutting down the game, etc	
 	}
