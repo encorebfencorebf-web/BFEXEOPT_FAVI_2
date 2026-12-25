@@ -143,7 +143,7 @@ class GameData
 		if (progression.data.legacyNLock == null)
 			progression.data.legacyNLock = 'locked';
 		if (progression.data.legacyTLock == null)
-			progression.data.legacyYLock = 'locked';
+			progression.data.legacyTLock = 'locked';
 		if (progression.data.legacyRLock == null)
 			progression.data.legacyRLock = 'locked';
 
@@ -270,10 +270,10 @@ class GameData
 		storySong = "Devilish-Deal";
 		episode1FPLock = 'unlocked';
 
-		devilSong = false;
-		isoSong = false;
-		lunaSong = false;
-		deluluSong = false;
+		devilSong = true;
+		isoSong = true;
+		lunaSong = true;
+		deluluSong = true;
 
 		huntedLock = 'beaten';
 		oldisolateLock = 'beaten';
@@ -424,6 +424,9 @@ class GameData
 		
 		switch (PlayState.SONG.song.toLowerCase())
 		{
+			case 'delusional':
+				deluluSong = true;
+				episode1FPLock = 'unlocked';
 			case 'hunted':
 					huntedLock = 'beaten';
 			case 'isolated old':
@@ -532,10 +535,10 @@ class GameData
 		storySong = "Devilish-Deal";
 		episode1FPLock = 'locked';
 
-		devilSong = true;
-		isoSong = true;
-		lunaSong = true;
-		deluluSong = true;
+		devilSong = false;
+		isoSong = false;
+		lunaSong = false;
+		deluluSong = false;
 
 		huntedLock = 'locked';
 		oldisolateLock = 'locked';
