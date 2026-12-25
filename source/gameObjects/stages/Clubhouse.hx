@@ -110,8 +110,8 @@ class Clubhouse extends BaseStage
 			case 'dad3':
 				FlxTween.tween(game.dadGroup, {'scale.x': 0}, 0.3, {ease: FlxEase.quartInOut, onComplete: function(twn:FlxTween)
 				{
-					// ukuran asli muckney dari JSON karakternya
-					var s:Float = game.dad.jsonScale;
+					// ukuran muckney setelah gambarnya di-resize 40%
+					var s:Float = 1.500317;
 					game.dadGroup.scale.y = s;
 					FlxTween.tween(game.dadGroup, {'scale.x': s}, 0.3, {ease: FlxEase.quartOut});
 				}});
