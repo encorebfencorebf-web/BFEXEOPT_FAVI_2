@@ -20,6 +20,7 @@ class OptionsState extends MusicBeatState
 	public static var menuBG:FlxSprite;
 	var dogshitPath:String = 'Funkin_avi/options';
 	var leaving:Bool = false;
+	var nextAccept:Int = 5; // sama seperti di BaseOptionsMenu
 
 	function openSelectedSubstate(label:String)
 	{
@@ -60,6 +61,7 @@ class OptionsState extends MusicBeatState
 
 		FlxG.stage.window.title = "Funkin.avi - Settings";
 		leaving = false;
+		nextAccept = 5;
 
 		var bg:FlxSprite = new FlxSprite().loadGraphic(Paths.image('$dogshitPath/background'));
 		bg.setGraphicSize(FlxG.width, FlxG.height);
@@ -134,6 +136,7 @@ class OptionsState extends MusicBeatState
 	override function closeSubState()
 	{
 		super.closeSubState();
+		nextAccept = 5;
 		#if mobile
 		if (touchPad != null) touchPad.visible = true;
 		#end
@@ -157,6 +160,13 @@ class OptionsState extends MusicBeatState
 		super.update(elapsed);
 
 		if (leaving) return;
+
+		// abaikan input beberapa frame setelah submenu ditutup
+		if (nextAccept > 0)
+		{
+			nextAccept -= 1;
+			return;
+		}
 
 		var left:Bool = controls.UI_LEFT_P;
 		var right:Bool = controls.UI_RIGHT_P;
