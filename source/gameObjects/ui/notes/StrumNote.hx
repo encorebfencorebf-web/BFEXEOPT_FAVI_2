@@ -17,18 +17,10 @@ class StrumNote extends FlxSkewedSprite
 	public var downScroll:Bool = false;//plan on doing scroll directions soon -bb
 	public var sustainReduce:Bool = true;
 
-	//hardcoded greyscale color palette
-	public var arrowRGBGreyscale:Array<Array<FlxColor>> = [
-		[0xFF505050, 0xFFFFFFFF, 0xFF1B1B1B],
-		[0xFF747474, 0xFFFFFFFF, 0xFF353535],
-		[0xFFA2A2A2, 0xFFFFFFFF, 0xFF424242],
-		[0xFF1D1D1D, 0xFFFFFFFF, 0xFF000000]
-	];
-	
 	private var player:Int;
 
 	public var inSettings:Bool = false;
-	
+
 	public var texture(default, set):String = null;
 	public function set_texture(value:String):String {
 		if(texture != value) {
@@ -46,17 +38,16 @@ class StrumNote extends FlxSkewedSprite
 		rgbShader = new RGBShaderReference(this, Note.initializeGlobalRGBShader(leData));
 		rgbShader.enabled = false;
 		if(PlayState.SONG != null && PlayState.SONG.disableNoteRGB) useRGBShader = false;
-		
-		var arr:Array<FlxColor> = ClientPrefs.data.arrowRGB[leData];
-		if(PlayState.isPixelStage) arr = ClientPrefs.data.arrowRGBPixel[leData];
+
+		var arr:Array<FlxColor> = PlayState.isPixelStage ? ClientPrefs.data.arrowRGBPixel[leData] : ClientPrefs.data.arrowRGB[leData];
 
 		if(!inSettings)
 		{
 			if(PlayState.curStage == "menuSongs") arr = [0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF];
 			if(PlayState.curStage == "waltRoom") arr = [0xFFFDD577, 0xFFFEEECA, 0xFF6F4F0D];
-			if(PlayState.isGreyscale) arr = arrowRGBGreyscale[leData];
+			if(PlayState.isGreyscale) arr = Note.arrowRGBGreyscale[leData]; // tabel bersama
 		}
-		
+
 		if(leData <= arr.length)
 		{
 			@:bypassAccessor
@@ -67,18 +58,24 @@ class StrumNote extends FlxSkewedSprite
 			}
 		}
 
-		noteData = leData;
 		this.player = player;
 		this.noteData = leData;
 		super(x, y);
 
-		var skin:String = null;
-		if(PlayState.SONG != null && PlayState.SONG.arrowSkin != null && PlayState.SONG.arrowSkin.length > 1 && !inSettings) skin = PlayState.SONG.arrowSkin;
-		else skin = Note.defaultNoteSkin;
+		texture = pilihSkin(); //Load texture and anims
+		scrollFactor.set();
+	}
+
+	function pilihSkin():String
+	{
+		var skin:String = Note.defaultNoteSkin;
 
 		if (PlayState.SONG != null && !inSettings)
 		{
-			switch (PlayState.SONG.arrowSkin)
+			var arrow:String = PlayState.SONG.arrowSkin;
+			if (arrow != null && arrow.length > 1) skin = arrow;
+
+			switch (arrow)
 			{
 				case "Mania":
 					switch (FreeplayState.maniaSkin)
@@ -87,33 +84,23 @@ class StrumNote extends FlxSkewedSprite
 						case 1: skin = "faviNotes/NOTE_assets-MANIABAR";
 						case 2: skin = "faviNotes/NOTE_assets-MANIACIRCLE";
 					}
-				case "Cartoon":
-					skin = "faviNotes/NOTE_assets-CARTOON";
-				case "Mercy":
-					skin = "faviNotes/NOTE_assets-MERCY";
-				case "Base Game":
-					skin = "NOTE_assets";
-				case "Sin":
-					skin = "faviNotes/NOTE_assets-SIN";
-				case "Cross":
-					skin = "faviNotes/NOTE_assets-CROSS";
-				case "Malfunction":
-					skin = "faviNotes/NOTE_assets-MALFUNCTION";
-				case "War":
-					skin = "faviNotes/NOTE_assets-WAR";
-				case "Birthday":
-					skin = "faviNotes/NOTE_assets-BIRTHDAY";
-				case "Default":
-					skin = "faviNotes/NOTE_assets-DEFAULT";
+				case "Cartoon": skin = "faviNotes/NOTE_assets-CARTOON";
+				case "Mercy": skin = "faviNotes/NOTE_assets-MERCY";
+				case "Base Game": skin = "NOTE_assets";
+				case "Sin": skin = "faviNotes/NOTE_assets-SIN";
+				case "Cross": skin = "faviNotes/NOTE_assets-CROSS";
+				case "Malfunction": skin = "faviNotes/NOTE_assets-MALFUNCTION";
+				case "War": skin = "faviNotes/NOTE_assets-WAR";
+				case "Birthday": skin = "faviNotes/NOTE_assets-BIRTHDAY";
+				case "Default": skin = "faviNotes/NOTE_assets-DEFAULT";
 			}
 		}
-		else skin = PlayState.isPixelStage ? "faviNotes/NOTE_assets-MALFUNCTION" : "faviNotes/NOTE_assets-DEFAULT";
+		else if (PlayState.isPixelStage)
+			skin = "faviNotes/NOTE_assets-MALFUNCTION";
 
 		var customSkin:String = skin + Note.getNoteSkinPostfix();
 		if(Paths.fileExists('images/$customSkin.png', IMAGE)) skin = customSkin;
-
-		texture = skin; //Load texture and anims
-		scrollFactor.set();
+		return skin;
 	}
 
 	public function reloadNote()
@@ -121,12 +108,12 @@ class StrumNote extends FlxSkewedSprite
 		var lastAnim:String = null;
 		if(animation.curAnim != null) lastAnim = animation.curAnim.name;
 
+		var arah:Int = Std.int(Math.abs(noteData)) % 4;
+
 		if(PlayState.isPixelStage)
 		{
-			loadGraphic(Paths.image('pixelUI/' + texture));
-			width = width / 4;
-			height = height / 5;
-			loadGraphic(Paths.image('pixelUI/' + texture), true, Math.floor(width), Math.floor(height));
+			var graphic = Paths.image('pixelUI/' + texture);
+			loadGraphic(graphic, true, Math.floor(graphic.width / 4), Math.floor(graphic.height / 5));
 
 			antialiasing = false;
 			setGraphicSize(Std.int(width * PlayState.daPixelZoom));
@@ -135,25 +122,9 @@ class StrumNote extends FlxSkewedSprite
 			animation.add('red', [7]);
 			animation.add('blue', [5]);
 			animation.add('purple', [4]);
-			switch (Math.abs(noteData) % 4)
-			{
-				case 0:
-					animation.add('static', [0]);
-					animation.add('pressed', [4, 8], 12, false);
-					animation.add('confirm', [12, 16], 24, false);
-				case 1:
-					animation.add('static', [1]);
-					animation.add('pressed', [5, 9], 12, false);
-					animation.add('confirm', [13, 17], 24, false);
-				case 2:
-					animation.add('static', [2]);
-					animation.add('pressed', [6, 10], 12, false);
-					animation.add('confirm', [14, 18], 12, false);
-				case 3:
-					animation.add('static', [3]);
-					animation.add('pressed', [7, 11], 12, false);
-					animation.add('confirm', [15, 19], 24, false);
-			}
+			animation.add('static', [arah]);
+			animation.add('pressed', [arah + 4, arah + 8], 12, false);
+			animation.add('confirm', [arah + 12, arah + 16], arah == 2 ? 12 : 24, false);
 		}
 		else
 		{
@@ -166,32 +137,15 @@ class StrumNote extends FlxSkewedSprite
 			antialiasing = ClientPrefs.data.antialiasing;
 			setGraphicSize(Std.int(width * 0.7));
 
-			switch (Math.abs(noteData) % 4)
-			{
-				case 0:
-					animation.addByPrefix('static', 'arrowLEFT');
-					animation.addByPrefix('pressed', 'left press', 24, false);
-					animation.addByPrefix('confirm', 'left confirm', 24, false);
-				case 1:
-					animation.addByPrefix('static', 'arrowDOWN');
-					animation.addByPrefix('pressed', 'down press', 24, false);
-					animation.addByPrefix('confirm', 'down confirm', 24, false);
-				case 2:
-					animation.addByPrefix('static', 'arrowUP');
-					animation.addByPrefix('pressed', 'up press', 24, false);
-					animation.addByPrefix('confirm', 'up confirm', 24, false);
-				case 3:
-					animation.addByPrefix('static', 'arrowRIGHT');
-					animation.addByPrefix('pressed', 'right press', 24, false);
-					animation.addByPrefix('confirm', 'right confirm', 24, false);
-			}
+			var nama:String = ['left', 'down', 'up', 'right'][arah];
+			animation.addByPrefix('static', 'arrow' + nama.toUpperCase());
+			animation.addByPrefix('pressed', nama + ' press', 24, false);
+			animation.addByPrefix('confirm', nama + ' confirm', 24, false);
 		}
 		updateHitbox();
 
 		if(lastAnim != null)
-		{
 			playAnim(lastAnim, true);
-		}
 	}
 
 	public function postAddedToGroup() {
@@ -210,11 +164,8 @@ class StrumNote extends FlxSkewedSprite
 				resetAnim = 0;
 			}
 		}
-		//if(animation.curAnim != null){ //my bad i was upset
-		if(animation.curAnim.name == 'confirm' && !PlayState.isPixelStage) {
+		if(!PlayState.isPixelStage && animation.curAnim != null && animation.curAnim.name == 'confirm')
 			centerOrigin();
-		//}
-		}
 
 		super.update(elapsed);
 	}
