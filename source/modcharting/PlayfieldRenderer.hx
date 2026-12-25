@@ -104,7 +104,7 @@ class PlayfieldRenderer extends FlxSprite //extending flxsprite just so i can ed
         super.update(elapsed);
     }
 
-    function warnai(kali:Float, tambah:Float)
+    function warnai(kali:Float, tambah:Int)
     {
         for (spr in strumGroup.members)
             if (spr != null) spr.setColorTransform(kali, kali, kali, 1, tambah, tambah, tambah, 0);
